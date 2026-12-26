@@ -1,0 +1,35 @@
+name: Build V29 Native Pair Diagnostic
+on:
+  push:
+    branches: ['test/native-pair-v0.6.29']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Compile diagnostic APK
+        run: gradle --no-daemon :nativepair:assembleDebug
+      - name: Verify APK
+        run: |
+          mkdir -p out-v29
+          cp nativepair/build/outputs/apk/debug/nativepair-debug.apk out-v29/EVLauncher-NativePair-0.6.29-test.apk
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          "$BT/apksigner" verify --verbose --print-certs out-v29/*.apk
+          "$BT/aapt" dump badging out-v29/*.apk | head -n 5
+          "$BT/aapt" dump badging out-v29/*.apk | grep -q "package: name='com.evcar.launcher.nativepair.v29'"
+          sha256sum out-v29/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EVLauncher-NativePair-0.6.29-test
+          path: out-v29/*.apk
+          if-no-files-found: error
