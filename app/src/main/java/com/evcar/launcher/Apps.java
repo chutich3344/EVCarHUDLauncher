@@ -40,7 +40,7 @@ final class Apps {
     /** Ô có sẵn trong EVLauncher, không phải app của máy. */
     static boolean own(String id) { return LANE.equals(id) || MAPS.equals(id); }
 
-    static final String SURFACE_GUEST = "com.evcar.launcher.surfaceguest.v30";
+    static final String SURFACE_GUEST = "com.evcar.launcher.surfaceguest.v31";
     static final String SURFACE_CLASS = "com.evcar.launcher.surfaceguest.v27";
     static final String SURFACE_ID = new ComponentName(SURFACE_GUEST, SURFACE_CLASS + ".GuestActivity").flattenToString();
     static boolean surface(String id) { ComponentName n = id == null ? null : ComponentName.unflattenFromString(id); return n != null && SURFACE_GUEST.equals(n.getPackageName()); }
