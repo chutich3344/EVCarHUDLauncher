@@ -1,0 +1,3 @@
+package com.evcar.launcher.surfaceguest.v27;
+import android.app.Activity;import android.os.Bundle;import android.widget.TextView;
+public class GuestActivity extends Activity{protected void onCreate(Bundle b){super.onCreate(b);TextView t=new TextView(this);t.setTextSize(22);t.setText("LANE Surface Guest V27 đã cài.\nMở EVLauncher V27 chọn ô, bấm Đổi và chọn LANE Surface Guest.\nKhông cần mở Activity này khi test.");t.setPadding(20,20,20,20);setContentView(t);}}
