@@ -1,0 +1,9 @@
+package com.evcar.launcher.frameguest.v25;
+import android.app.*;import android.content.res.Configuration;import android.os.*;import android.graphics.*;import android.view.*;import android.widget.*;import androidx.window.embedding.*;
+public class GuestActivity extends Activity{
+ TextView state;int n;Handler h=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){boolean embedded=false;try{embedded=ActivityEmbeddingController.getInstance(GuestActivity.this).isActivityEmbedded(GuestActivity.this);}catch(Throwable ignored){}state.setText("LANE GUEST • APK RIÊNG\nEmbedded: "+embedded+"\nTask #"+getTaskId()+" / Host #"+getIntent().getIntExtra("hostTask",-1)+"\n"+getResources().getConfiguration().screenWidthDp+" × "+getResources().getConfiguration().screenHeightDp+" dp");h.postDelayed(this,750);}};
+ public void onCreate(Bundle b){super.onCreate(b);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setPadding(12,12,12,12);l.setBackgroundColor(0xff16433a);setContentView(l);state=new TextView(this);state.setTextSize(19);state.setTextColor(-1);l.addView(state);
+ View road=new View(this){Paint p=new Paint(3);protected void onDraw(Canvas c){float w=getWidth(),h=getHeight();c.drawColor(0xff20313f);Path path=new Path();path.moveTo(w*.1f,h);path.lineTo(w*.43f,h*.08f);path.lineTo(w*.57f,h*.08f);path.lineTo(w*.9f,h);path.close();p.setColor(0xff49616c);c.drawPath(path,p);p.setColor(0xff68e2b8);p.setStrokeWidth(4);c.drawLine(w*.5f,h*.08f,w*.5f,h*.9f,p);p.setColor(-1);c.drawRoundRect(w*.44f,h*.69f,w*.56f,h*.9f,7,7,p);}};l.addView(road,new LinearLayout.LayoutParams(-1,0,1));
+ Button t=new Button(this);t.setText("Chạm GUEST • 0");t.setOnClickListener(v->t.setText("Chạm GUEST • "+(++n)));l.addView(t);Button x=new Button(this);x.setText("Đóng Guest");x.setOnClickListener(v->finish());l.addView(x);h.post(tick);}
+ protected void onDestroy(){h.removeCallbacksAndMessages(null);super.onDestroy();}
+}
