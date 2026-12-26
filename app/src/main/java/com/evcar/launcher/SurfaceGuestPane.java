@@ -11,6 +11,7 @@ final class SurfaceGuestPane extends FrameLayout {
     private TextView status;
     private Runnable touched;
     private Messenger remote;
+    private final String clientId = java.util.UUID.randomUUID().toString();
     private boolean bound, ready, requested, allowed, closed;
     private int width, height, lastW, lastH, generation;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), m -> {
@@ -85,7 +86,7 @@ final class SurfaceGuestPane extends FrameLayout {
             try {
                 Intent i = new Intent().setComponent(new ComponentName(Apps.SURFACE_GUEST, Apps.SURFACE_CLASS + ".FrameService"));
                 bound = getContext().bindService(i, connection, Context.BIND_AUTO_CREATE);
-                if (!bound) { fail("Cài LANE Surface Guest V28 • chạm để nối lại"); return; }
+                if (!bound) { fail("Cài LANE Surface Guest V30 • chạm để nối lại"); return; }
             } catch (Exception e) { fail("Không nối được Guest: "+e.getMessage()); return; }
         }
         frame.setVisibility(VISIBLE);
@@ -99,13 +100,13 @@ final class SurfaceGuestPane extends FrameLayout {
             IBinder token=frame.getHostToken();
             if (token==null || frame.getDisplay()==null) return;
             Message m=Message.obtain(null,requested?2:1); m.arg1=generation;
-            Bundle b=new Bundle(); b.putBinder("token",token);
+            Bundle b=new Bundle(); b.putBinder("token",token); b.putString("client",clientId);
             b.putInt("display",frame.getDisplay().getDisplayId()); b.putInt("w",width); b.putInt("h",height);
             m.setData(b);m.replyTo=replies;remote.send(m);requested=true;lastW=width;lastH=height;
         } catch (Exception e) { fail("Guest frame lỗi: "+e.getMessage()); }
     }
     private void releaseRemote() {
-        if (remote!=null && requested) try { remote.send(Message.obtain(null,3)); } catch(Exception ignored) {}
+        if (remote!=null && requested) try { Message m=Message.obtain(null,3); m.arg1=generation; Bundle b=new Bundle(); b.putString("client",clientId);m.setData(b);remote.send(m); } catch(Exception ignored) {}
         requested=false;lastW=lastH=0;generation++;
     }
     private void fail(String why) {
