@@ -215,7 +215,7 @@ final class PaneView extends FrameLayout {
             if (android.os.Build.VERSION.SDK_INT < 30) {
                 hostError = "Surface Frame cần Android 11 trở lên"; showIdle(); return true;
             }
-            surfaceGuest = new SurfaceGuestPane(getContext(), new Runnable() { @Override public void run() { host.onPaneTouched(PaneView.this); } });
+            surfaceGuest = new SurfaceGuestPane(getContext(), new Runnable() { @Override public void run() { PaneView.this.host.onPaneTouched(PaneView.this); } });
             addView(surfaceGuest, new LayoutParams(-1, -1));
             applyState();
             return true;
