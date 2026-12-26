@@ -20,6 +20,8 @@ final class Store {
     static final String NEXT = "autoNext";
     /** YouTube phát tiếp khi app khác che màn. */
     static final String KEEP = "keepMusic";
+    static final String ROUTE_IN_PANE = "route_in_pane";
+    static boolean routeInPane(Context c) { return flag(c, ROUTE_IN_PANE, true); }
     static boolean flag(Context c, String key, boolean or) { return c.getSharedPreferences("evlauncher", Context.MODE_PRIVATE).getBoolean(key, or); }
     static void put(Context c, String key, boolean to) { c.getSharedPreferences("evlauncher", Context.MODE_PRIVATE).edit().putBoolean(key, to).apply(); }
 

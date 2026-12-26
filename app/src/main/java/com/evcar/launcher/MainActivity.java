@@ -764,7 +764,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
             SearchBoard.remember(this, h.words, true);
             hideOverlay();
             activePane().goMap(h.words, true);
-            activePane().map().count();
+            if (!Store.routeInPane(this)) activePane().map().count();
             return;
         }
         if (h.what != Say.What.SONG) { go(h); return; }
@@ -776,18 +776,33 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         s.save();
     }
 
-    /** Vẽ đường hoặc tìm nơi trên ô Google Maps, chưa có ô thì mở vào ô trống. Không còn chỗ thì giao cho Waze. */
+    /** The web preference never falls back to a native Intent, even with all slots full. */
     private void go(Say h) {
         SearchBoard.remember(this, h.words, true);
         hideOverlay();
-        // Nói rõ app nào thì app đó dẫn, không nói thì theo mục "Dẫn đường bằng" trong Cài đặt.
-        boolean maps = h.what == Say.What.GMAPS || h.what == Say.What.ROUTE && bubblePrefs.mapsLead();
-        if (h.what != Say.What.PLACE && (maps ? gmaps(h.words, null) : waze(h.words, null))) return;
+        RoutePolicy.Target target = RoutePolicy.target(h.what, Store.routeInPane(this), bubblePrefs.mapsLead());
+        if (target == RoutePolicy.Target.GOOGLE && gmaps(h.words, null)) return;
+        if (target == RoutePolicy.Target.WAZE && waze(h.words, null)) return;
+        showInMap(h.words, null, target != RoutePolicy.Target.SEARCH);
+    }
+
+    private void showInMap(String text, String point, boolean route) {
+        String destination = RoutePolicy.destination(text, point);
+        if (destination == null) { toast(R.string.maps_none); return; }
         PaneView p = mapPane();
-        if (p == null) for (int i = 0; i < LayoutMath.count(s.mode) && p == null; i++) if (panes[s.order[i]].isEmpty()) p = panes[s.order[i]];
-        if (p == null) { if (h.what != Say.What.PLACE || !waze(h.words, null)) toast(R.string.no_room); return; }
+        if (nativeSplit) {
+            p = panes[nativeSlot];
+            if (!p.hasMap() && !p.isEmpty()) { toast(R.string.route_no_room); return; }
+        } else if (p == null) {
+            if (activePane().isEmpty()) p = activePane();
+            for (int i=0; p==null && i<LayoutMath.count(s.mode); i++)
+                if (panes[s.order[i]].isEmpty()) p = panes[s.order[i]];
+        }
+        if (p == null) { toast(R.string.route_no_room); return; }
         if (!p.hasMap()) onMaps(p);
-        p.goMap(h.words, h.what != Say.What.PLACE);
+        if (!p.hasMap()) return;
+        if (route) p.map().preview(text, point);
+        else p.goMap(destination, false);
     }
 
     private static final String GMAPS = "com.google.android.apps.maps";
@@ -933,6 +948,11 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     }
 
     @Override public void onGuide(String to, String at, int by) {
+        // Both the launcher's footer and the web page's Start/intent callback arrive here.
+        if (Store.routeInPane(this)) {
+            showInMap(to, at, true);
+            return;
+        }
         boolean maps = by == MapsView.GMAPS || bubblePrefs.mapsLead();
         if (!(maps ? gmaps(to, at) : waze(to, at))) toast(maps ? R.string.no_gmaps : R.string.no_waze);
         // Xác nhận bằng vô lăng rồi thì trả nút ‹ › lại cho nhạc.
@@ -961,7 +981,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
             if (m.dest() == null) { echo(getString(R.string.maps_hold_none)); return true; }
             if (ms >= MediaKeys.HOLD) { m.leave(); return true; }
             int left = (int) Math.ceil((MediaKeys.HOLD - ms) / 1000f);
-            if (left != holdLeft) { holdLeft = left; echo(getString(R.string.maps_hold, left)); }
+            if (left != holdLeft) { holdLeft = left; echo(getString(Store.routeInPane(MainActivity.this) ? R.string.route_hold : R.string.maps_hold, left)); }
             return false;
         }
         private int holdLeft;
@@ -1164,13 +1184,23 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         toggle(b, R.string.show_date, s.date, new Runnable() { @Override public void run() { s.date = !s.date; } });
         toggle(b, R.string.full, s.full, new Runnable() { @Override public void run() { s.full = !s.full; } });
         group(box, R.string.group_work);
-        choice(box, R.string.lead, new int[]{R.string.lead_0, R.string.lead_1}, bubblePrefs.mapsLead() ? 1 : 0, new Pick() {
-            @Override public void on(int n) { bubblePrefs.mapsLead(n == 1); runBubbles(); reopenSettings(); } });
-        note(box, bubblePrefs.mapsLead() ? R.string.lead_note_1 : R.string.lead_note_0);
-        if (bubblePrefs.mapsLead()) {
-            toggle(box, R.string.maps_back, bubblePrefs.mapsBack(), new Runnable() { @Override public void run() { bubblePrefs.mapsBack(!bubblePrefs.mapsBack()); } });
-            note(box, R.string.maps_back_note);
-            if (bubblePrefs.mapsBack() && !BubbleService.allowed(this)) link(box, R.string.over_allow, new Runnable() { @Override public void run() { askOverlay(); } });
+        boolean inPane = Store.routeInPane(this);
+        toggle(box, R.string.route_in_pane, inPane, () -> {
+            boolean next = !Store.routeInPane(this);
+            Store.put(this, Store.ROUTE_IN_PANE, next);
+            if (next) { root.removeCallbacks(wake); WazeWake.stop(); }
+            for (PaneView p : panes) if (p.hasMap()) p.map().policyChanged();
+        });
+        note(box, inPane ? R.string.route_preview_note : R.string.route_native_note);
+        if (!inPane) {
+            choice(box, R.string.lead, new int[]{R.string.lead_0, R.string.lead_1}, bubblePrefs.mapsLead() ? 1 : 0, new Pick() {
+                @Override public void on(int n) { bubblePrefs.mapsLead(n == 1); runBubbles(); reopenSettings(); } });
+            note(box, bubblePrefs.mapsLead() ? R.string.lead_note_1 : R.string.lead_note_0);
+            if (bubblePrefs.mapsLead()) {
+                toggle(box, R.string.maps_back, bubblePrefs.mapsBack(), new Runnable() { @Override public void run() { bubblePrefs.mapsBack(!bubblePrefs.mapsBack()); } });
+                note(box, R.string.maps_back_note);
+                if (bubblePrefs.mapsBack() && !BubbleService.allowed(this)) link(box, R.string.over_allow, new Runnable() { @Override public void run() { askOverlay(); } });
+            }
         }
         toggle(box, R.string.keep_music, Store.flag(this, Store.KEEP, true), new Runnable() { @Override public void run() {
             Store.put(MainActivity.this, Store.KEEP, !Store.flag(MainActivity.this, Store.KEEP, true)); } });
@@ -1413,6 +1443,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         flag(box, R.string.src_eta, BubblePrefs.ETA, bubblesAgain);
         note(box, bubblePrefs.mapsLead() ? R.string.nav_maps : R.string.nav_idle);
         if (waze == WazeLink.MISSING) return;
+        if (Store.routeInPane(this)) { note(box, R.string.route_no_wake); return; }
         flag(box, R.string.wake, BubblePrefs.WAKE, bubblesAgain);
         note(box, BubbleService.allowed(this) ? R.string.wake_note : R.string.wake_need);
         if (WazeWake.result != 0) note(box, WazeWake.result);
@@ -1887,14 +1918,14 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         watchNativePosition();
         BubbleService.hide(this);
         root.removeCallbacks(wake);
-        if (!nativePairOpen) root.postDelayed(wake, WazeWake.WAIT);
+        if (!nativePairOpen && !Store.routeInPane(this)) root.postDelayed(wake, WazeWake.WAIT);
         if (bubblePrefs.on(BubblePrefs.PANES) && !Drive.allowed(this) && !bubblePrefs.asked("place")) askPlace();
         runBubbles();
         WazeWake.stop();
     }
     /** Vào EVLauncher mà Waze Mod chưa có số liệu thì mở nó lên một lần rồi tự quay về. */
     private final Runnable wake = new Runnable() { @Override public void run() {
-        if (!started || nativePairOpen || isFinishing() || !WazeWake.needed(MainActivity.this)) return;
+        if (!started || nativePairOpen || Store.routeInPane(MainActivity.this) || isFinishing() || !WazeWake.needed(MainActivity.this)) return;
         // Đang mở bảng hay đang hỏi quyền thì để lát nữa.
         if (overlay != null || !hasWindowFocus()) { root.postDelayed(this, WazeWake.WAIT); return; }
         if (!BubbleService.allowed(MainActivity.this)) {

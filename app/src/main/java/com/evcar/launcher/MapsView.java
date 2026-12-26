@@ -105,6 +105,25 @@ final class MapsView extends FrameLayout {
         words();
     }
 
+    void policyChanged() {
+        stopCount();
+        guided = null;
+        words();
+    }
+
+    void preview(String label, String point) {
+        String target = RoutePolicy.destination(label, point);
+        if (target == null) return;
+        policyChanged();
+        // Preserve the selected itinerary, origin and zoom on repeated Start taps.
+        if (web != null && RoutePolicy.sameRoute(web.getUrl(), label, point)) {
+            show();
+            Toast.makeText(getContext(), R.string.route_already, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        go(target, true);
+    }
+
     /** App khác đang dẫn: về bản đồ trơn, không để hai đường khác nhau cùng hiện. */
     void plain() {
         stopCount();
@@ -195,16 +214,17 @@ final class MapsView extends FrameLayout {
         side.setContentDescription(getContext().getString(open ? R.string.maps_hide : R.string.maps_show));
         ((android.widget.ImageView) side).setColorFilter(open ? u.t.accent : 0xFFF2F4F1);
         name.setText(to == null ? getContext().getString(R.string.maps_none) : to);
-        String say = left > 0 ? getContext().getString(R.string.maps_count, left) : running() ? getContext().getString(R.string.maps_running)
+        boolean preview = Store.routeInPane(getContext());
+        String say = preview && to != null ? getContext().getString(R.string.route_tag) : left > 0 ? getContext().getString(R.string.maps_count, left) : running() ? getContext().getString(R.string.maps_running)
                 : to == null ? getContext().getString(R.string.maps_none_how) : "";
         small.setText(say);
         small.setVisibility(say.isEmpty() ? GONE : VISIBLE);
         small.setTextColor(left > 0 ? u.t.accent : 0xFFC3CBD0);
         guide.setVisibility(to == null ? GONE : VISIBLE);
-        int full = left > 0 ? R.string.maps_now : running() ? R.string.maps_open : new BubblePrefs(getContext()).mapsLead() ? R.string.maps_gmaps : R.string.maps_waze;
+        int full = preview ? R.string.route_preview : left > 0 ? R.string.maps_now : running() ? R.string.maps_open : new BubblePrefs(getContext()).mapsLead() ? R.string.maps_gmaps : R.string.maps_waze;
         // Ô hẹp: nhường chỗ cho tên nơi đến và dòng đếm giây.
         boolean tight = getWidth() > 0 && getWidth() < u.dp(460);
-        guide.setText(tight && left == 0 ? running() ? R.string.maps_open_short : R.string.maps_go_short : full);
+        guide.setText(preview ? R.string.route_preview : tight && left == 0 ? running() ? R.string.maps_open_short : R.string.maps_go_short : full);
         guide.setContentDescription(getContext().getString(full));
         spot.setVisibility(tight && to != null ? GONE : VISIBLE);
         small.setMaxLines(tight ? 2 : 1);
@@ -326,7 +346,7 @@ final class MapsView extends FrameLayout {
     /** Người lái xác nhận bằng vô lăng. false khi chưa có nơi đến. */
     boolean leave() { if (dest() == null) return false; leave(WHEEL); return true; }
 
-    /** Nút Bắt đầu của trang: giao cho app Google Maps, vì trang web không dẫn từng ngã rẽ. */
+    /** Nút Bắt đầu trên trang cũng theo lựa chọn trong Cài đặt. */
     void onStart() { start(null); }
 
     private void start(String call) {
@@ -336,6 +356,11 @@ final class MapsView extends FrameLayout {
         started = now;
         String url = web == null ? null : web.getUrl(), to = Say.to(url), title = web == null ? null : web.getTitle();
         if (to == null) to = Say.to(call);
+        if (to == null) to = said;
+        if (Store.routeInPane(getContext())) {
+            host.onGuide(to, Say.spot(url), GMAPS);
+            return;
+        }
         if (to == null && title != null && title.contains(" - Google")) to = title.substring(0, title.lastIndexOf(" - Google")).trim();
         host.onGuide(to == null || to.isEmpty() ? null : to, to == null ? null : Say.spot(url), GMAPS);
     }
@@ -422,7 +447,7 @@ final class MapsView extends FrameLayout {
             String s = r.getUrl().getScheme();
             if ("evlstart".equals(s)) { onStart(); return true; }
             boolean app = "intent".equals(s) || "google.navigation".equals(s) || "geo".equals(s) || "comgooglemaps".equals(s);
-            if (app && u.toLowerCase(Locale.ROOT).contains("map") || "google.navigation".equals(s)) start(u);
+            if (app && (u.toLowerCase(Locale.ROOT).contains("map") || "google.navigation".equals(s) || "geo".equals(s))) start(u);
             else Toast.makeText(getContext(), R.string.maps_blocked, Toast.LENGTH_SHORT).show();
             return true;
         }

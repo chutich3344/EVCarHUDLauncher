@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EVLauncher V38-test</string>
+    <string name="app_name">EVLauncher V39-test</string>
     <string name="back">Quay lại</string>
     <string name="layout">Cách xếp ô</string>
     <string name="swap">Đảo vị trí</string>
@@ -328,7 +328,7 @@
     <string name="wake_empty">Lần gần nhất: đã mở Waze nhưng chưa có biển báo hay tốc độ</string>
     <string name="maps_name">Google Maps web</string>
     <string name="maps_here">Google Maps trong ô</string>
-    <string name="maps_blocked">Bản web không dẫn từng khúc cua. Bấm Tìm, nhập nơi đến rồi chọn Dẫn bằng Waze.</string>
+    <string name="maps_blocked">Không mở được liên kết này trong ô. Hãy tìm điểm đến trên bản đồ.</string>
     <string name="maps_error">Chưa tải được bản đồ. Chạm để thử lại.</string>
     <string name="maps_place">Cần cho EVLauncher quyền vị trí: Cài đặt, Bong bóng</string>
     <string name="youtube_short">YouTube</string>
@@ -423,6 +423,15 @@
     <string name="wheel_pause">Dừng</string>
     <string name="wheel_fast_play">Đang dừng thì là Phát</string>
     <string name="wheel_fast_pause">Nhanh 2 lần: Dừng</string>
+    <string name="route_in_pane">Xem tuyến trong ô</string>
+    <string name="route_preview_note">Xem lộ trình trên Google Maps web và giữ các ô khác. Để nghe chỉ dẫn từng ngã rẽ, tắt mục này và chọn app dẫn đường.</string>
+    <string name="route_native_note">Dẫn đường sẽ mở app bên ngoài. Android có thể chia đôi màn hình.</string>
+    <string name="route_preview">Xem tuyến</string>
+    <string name="route_tag">Bản đồ web</string>
+    <string name="route_already">Đang xem tuyến trong ô. Bản web không đọc từng ngã rẽ.</string>
+    <string name="route_no_room">Chọn một ô và thêm Google Maps web để xem tuyến.</string>
+    <string name="route_no_wake">Tự mở Waze đang tạm dừng để giữ bố cục trong ô.</string>
+    <string name="route_hold">Giữ tiếp %1$d giây để xem tuyến</string>
     <string name="lead">Dẫn đường bằng</string>
     <string name="lead_0">Waze</string>
     <string name="lead_1">Google Maps</string>
