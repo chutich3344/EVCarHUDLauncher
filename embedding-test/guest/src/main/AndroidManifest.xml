@@ -1,0 +1,9 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+<application android:label="LANE Guest 0.6.25-test" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:resizeableActivity="true">
+<property android:name="android.window.PROPERTY_ACTIVITY_EMBEDDING_SPLITS_ENABLED" android:value="true"/>
+<activity android:name=".GuestActivity" android:exported="true" android:allowUntrustedActivityEmbedding="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboardHidden">
+<layout android:minWidth="120dp" android:minHeight="120dp"/>
+<intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+
+</application></manifest>
