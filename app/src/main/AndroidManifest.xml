@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Đọc kết quả của app phụ EVLauncher GF, chỉ app cùng chữ ký mới đọc được. -->
-    <permission android:name="com.evcar.launcher.permission.GF" android:protectionLevel="signature"/>
-    <uses-permission android:name="com.evcar.launcher.permission.GF"/>
+    <!-- Test build does not declare the production GF permission. -->
+    <uses-permission android:name="com.evcar.launcher.surfaceguest.v27.BIND_FRAME"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Chỉ dùng khi bấm micro để tìm video. MODIFY_AUDIO_SETTINGS là yêu cầu của WebView khi thu âm. -->
@@ -23,6 +23,7 @@
     <!-- Chỉ có khi Shizuku cấp: dùng để bật lại Gỡ lỗi qua Wi-Fi sau khi box khởi động. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <queries>
+        <package android:name="com.evcar.launcher.surfaceguest.v27"/>
         <package android:name="moe.shizuku.privileged.api"/>
         <package android:name="com.gofa.mobile"/>
         <package android:name="com.evcar.launcher.gf"/>
@@ -72,7 +73,7 @@
         <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.evcar.launcher.shizuku"
+            android:authorities="com.evcar.launcher.test.v27.shizuku"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"
