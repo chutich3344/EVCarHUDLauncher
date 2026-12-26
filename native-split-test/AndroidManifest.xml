@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.evcar.launcher.frametest.v23">
+ <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34"/>
+ <queries>
+  <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+  <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+  <package android:name="com.android.launcher3"/>
+ </queries>
+ <application android:label="EVLauncher Native Split Test 0.6.23" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar" android:hardwareAccelerated="true">
+  <activity android:name=".NativeSplitActivity" android:exported="true" android:resizeableActivity="true">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+ </application>
+</manifest>
