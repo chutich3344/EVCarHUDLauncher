@@ -54,11 +54,11 @@ public class HostTest {
   /** Mỗi chỗ chặn cho ra đúng lời giải thích. */
   @Test public void gate() throws Exception {
     u.install("com.waze","Waze"); u.start(); android.content.Context x=RuntimeEnvironment.getApplication(); android.content.ContentResolver r=x.getContentResolver(); org.robolectric.shadows.ShadowUserManager m=Shadows.shadowOf((UserManager)x.getSystemService("user"));
-    android.provider.Settings.Global.putInt(r,DevGate.DEV,0); android.provider.Settings.Global.putInt(r,DevGate.DONE,0); System.out.println(DevGate.read(x).facts); assertEquals(DevGate.Why.SETUP,DevGate.read(x).why);
+    android.provider.Settings.Global.putString(r,DevGate.DEV,"0"); android.provider.Settings.Global.putString(r,DevGate.DONE,"0"); System.out.println(DevGate.read(x).facts); assertEquals(DevGate.Why.SETUP,DevGate.read(x).why);
     u.pickOpen(u.in(u.at(0),"Chọn ứng dụng")); u.choose("Waze"); u.shot("gate-help"); u.tap(u.find("Kiểm tra box: vì sao không bật được")); assertNotNull(u.find("Android coi box là chưa cài đặt xong lần đầu, nên bỏ qua lần bấm.")); u.shot("gate-setup");
-    android.provider.Settings.Global.putInt(r,DevGate.DONE,1); assertEquals(DevGate.Why.UNKNOWN,DevGate.read(x).why);
+    android.provider.Settings.Global.putString(r,DevGate.DONE,"1"); assertEquals(DevGate.Why.UNKNOWN,DevGate.read(x).why);
     m.setUserRestriction(android.os.Process.myUserHandle(),DevGate.BAN,true); assertEquals(DevGate.Why.POLICY,DevGate.read(x).why); assertTrue(DevGate.read(x).facts.contains("no_debugging_features"));
-    android.provider.Settings.Global.putInt(r,DevGate.DEV,1); assertEquals(DevGate.Why.ON,DevGate.read(x).why);
+    android.provider.Settings.Global.putString(r,DevGate.DEV,"1"); assertEquals(DevGate.Why.ON,DevGate.read(x).why);
   }
   /** Các API ẩn mà dịch vụ gọi phải có đúng chữ ký trên Android 14. */
   @Test public void hidden() throws Exception {
