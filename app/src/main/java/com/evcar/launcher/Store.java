@@ -25,9 +25,9 @@ final class Store {
 
     Store(Context c) {
         p = c.getSharedPreferences("evlauncher", Context.MODE_PRIVATE);
-        mode = range(p.getInt("mode", LayoutMath.DUAL), 5, LayoutMath.DUAL);
+        mode = range(p.getInt("mode", LayoutMath.STACK_RIGHT), 5, LayoutMath.DUAL);
         // Bản 0.6.6 trở về trước có ba màu theo thứ tự than, rừng, sáng.
-        int was = p.getInt("theme", 0);
+        int was = p.getInt("theme", 2);
         theme = p.contains("paint") ? range(p.getInt("paint", 0), Theme.ALL.length, Theme.BLACK) : new int[]{Theme.BLACK, 5, 0}[range(was, 3, 0)];
         size = range(p.getInt("size", 1), 3, 1);
         margin = range(p.getInt("margin", 0), 4, 0);
@@ -38,6 +38,8 @@ final class Store {
         full = p.getBoolean("full", true);
         windows = p.getBoolean("windows", false);
         ratios[LayoutMath.R_DUAL] = 0.4f;
+        ratios[LayoutMath.R_SIDE] = 0.66f;
+        ratios[LayoutMath.R_STACK] = 0.39f;
         for (int i = 0; i < ratios.length; i++) {
             float v = p.getFloat("ratio" + i, ratios[i]);
             if (v >= LayoutMath.MIN && v <= 1 - LayoutMath.MIN) ratios[i] = v;
@@ -53,8 +55,7 @@ final class Store {
             url[i] = p.getString("url" + i, null);
             app[i] = youtube[i] ? null : p.getString("app" + i, null);
             if (!p.contains("mode") && !p.contains("app" + i) && !youtube[i]) {
-                if (i == 0) app[i] = Apps.SURFACE_ID;
-                else if (i == 1) app[i] = Apps.MAPS;
+                app[i] = i == 0 ? Apps.MAPS : i == 1 ? Dash.CLOCK : Dash.MUSIC;
             }
         }
     }

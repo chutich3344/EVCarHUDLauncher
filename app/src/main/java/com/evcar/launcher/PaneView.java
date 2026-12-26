@@ -33,6 +33,7 @@ final class PaneView extends FrameLayout {
     interface Host {
         void onPaneTouched(PaneView pane);
         void onPick(PaneView pane);
+        View buildWidget(PaneView pane, String id, Theme theme);
         void onYouTube(PaneView pane);
         void onMaps(PaneView pane);
         void onGuide(String to, String at, int by);
@@ -51,6 +52,8 @@ final class PaneView extends FrameLayout {
     private Theme theme = Theme.ALL[0];
     private Apps.Item app;
     private WebView web;
+    private View widget;
+    private Theme widgetTheme;
     private LaneView lane;
     private MapsView map;
     private HostedView hosted;
@@ -123,6 +126,7 @@ final class PaneView extends FrameLayout {
 
     void style(Theme t, float radius) {
         theme = t;
+        if (widget != null && widgetTheme != t && !WidgetShelf.external(app.id)) setApp(app);
         this.radius = radius;
         setBackgroundColor(t.pane);
         invalidateOutline();
@@ -203,6 +207,12 @@ final class PaneView extends FrameLayout {
             });
             addView(map, new LayoutParams(-1, -1));
             applyState();
+        } else if (item != null && Dash.owns(item.id)) {
+            clearMessage();
+            widgetTheme = theme;
+            widget = host.buildWidget(this, item.id, theme);
+            addView(widget, new LayoutParams(-1, -1));
+            applyState();
         } else if (!runInPane()) showIdle();
     }
 
@@ -261,6 +271,7 @@ final class PaneView extends FrameLayout {
     }
 
     private void dropLane() {
+        if (widget != null) { removeView(widget); widget = null; }
         if (map != null) { MapsView m = map; map = null; m.close(); removeView(m); updateBack(); }
         if (lane == null) return;
         lane.setOn(false);
@@ -268,7 +279,7 @@ final class PaneView extends FrameLayout {
         lane = null;
     }
 
-    private void showIdle() { if (lane != null || map != null || hosted != null || surfaceGuest != null) return; if (app == null) showEmpty(); else showApp(); }
+    private void showIdle() { if (widget != null || lane != null || map != null || hosted != null || surfaceGuest != null) return; if (app == null) showEmpty(); else showApp(); }
 
     private void showEmpty() { showMessage(R.string.empty_hint, R.string.empty_open, 0, new Runnable() {
         @Override public void run() { host.onPick(PaneView.this); }
@@ -504,6 +515,7 @@ final class PaneView extends FrameLayout {
 
     private void applyState() {
         applySurfaceState();
+        if (widget instanceof Dash.Speed) ((Dash.Speed) widget).active(showing && resumed);
         if (lane != null) lane.setOn(showing && resumed);
         if (map != null) map.setOn(showing && resumed);
         if (web == null) return;

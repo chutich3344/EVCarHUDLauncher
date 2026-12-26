@@ -207,6 +207,12 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         s = new Store(this);
+        widgets = new WidgetShelf(this, state, s.app, (slot, id) -> {
+            PaneView target = panes[slot];
+            if (nativeSplit && slot != nativeSlot) return false;
+            place(target, Dash.item(this, id));
+            return id.equals(s.app[slot]);
+        });
         nativeSplit = isInMultiWindowMode(); nativePairOpen = nativeSplit;
         if (state != null && nativeSplit) {
             nativeReplaceSlot = state.getInt("nativeReplaceSlot", -1);
@@ -402,9 +408,9 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         s.save();
     }
 
-    private void forget(int slot) { s.youtube[slot] = false; s.url[slot] = null; s.app[slot] = null; }
+    private void forget(int slot) { widgets.release(s.app[slot]); s.youtube[slot] = false; s.url[slot] = null; s.app[slot] = null; }
 
-    private static final String YOUTUBE = "youtube";
+    static final String YOUTUBE = "youtube";
 
     /** Vị trí ô đang hiện app này, trừ ô skip. Trả về -1 nếu chưa ô nào dùng. */
     private int placeOf(String id, PaneView skip) {
@@ -454,7 +460,55 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         else Toast.makeText(this, getString(R.string.taken, getString(R.string.maps_name), used + 1), Toast.LENGTH_SHORT).show();
     }
 
-    @Override public void onPick(final PaneView pane) { pick(pane, nativeSplit && splitNativeSelected && pane.slot == externalSlot()); }
+    private WidgetShelf widgets;
+
+    @Override public View buildWidget(PaneView pane, String id, Theme theme) {
+        if (WidgetShelf.external(id)) return widgets.view(id, theme, () -> onPick(pane));
+        return Dash.build(this, id, theme, key -> nativeSplit ? nativeMediaKey(key) :
+                !nativePairOpen && tellPlayer(key), this::askPlace);
+    }
+
+    @Override public void onPick(final PaneView pane) {
+        if (nativeSplit && splitNativeSelected && pane.slot == externalSlot()) {
+            pick(pane, true);
+            return;
+        }
+        int index = 0;
+        while (index < 3 && s.order[index] != pane.slot) index++;
+        enter("widgets");
+        WidgetPicker picker = new WidgetPicker(this, t, index + 1, new WidgetPicker.Actions() {
+            public void close() { hideOverlay(); }
+            public void apps() { pick(pane, false); }
+            public void clear() {
+                hideOverlay();
+                pane.closeContent();
+                forget(pane.slot);
+                s.save();
+            }
+            public void choose(Apps.Item item) {
+                int used = placeOf(item.id, pane);
+                if (used >= 0) {
+                    Toast.makeText(MainActivity.this, getString(R.string.taken, item.label, used + 1), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (Dash.SPEED.equals(item.id) && !Drive.allowed(MainActivity.this)) {
+                    place(pane, item);
+                    askPlace();
+                } else place(pane, item);
+            }
+            public void bind(android.appwidget.AppWidgetProviderInfo info) {
+                hideOverlay();
+                widgets.begin(pane.slot, info);
+            }
+        });
+        FrameLayout dim = new FrameLayout(this);
+        dim.setBackgroundColor(0xAA000000);
+        dim.setOnClickListener(v -> hideOverlay());
+        FrameLayout.LayoutParams inner = new FrameLayout.LayoutParams(-1, -1);
+        inner.setMargins(dp(12) + inset[0], dp(10) + inset[1], dp(12) + inset[2], dp(10) + inset[3]);
+        dim.addView(picker, inner);
+        setOverlay(dim, new FrameLayout.LayoutParams(-1,-1));
+    }
     private void pick(final PaneView pane, boolean nativeOnly) {
         int at = 0;
         for (int i = 0; i < 3; i++) if (s.order[i] == pane.slot) at = i;
@@ -992,6 +1046,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (widgets != null && widgets.result(code, result)) return;
         if (code == ASK_WAZE) { Drive.get(this).retryWaze(); return; }
         if (code != ASK_VOICE) return;
         if (result == RESULT_CANCELED) { byWheel = false; return; }
@@ -1827,6 +1882,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     @Override public void onWindowFocusChanged(boolean focus) { super.onWindowFocusChanged(focus); if (focus && root != null) { syncNativeMode(); systemBars(); if (nativeControls != null) nativeControls.refresh(); } }
     @Override protected void onStart() {
         super.onStart();
+        if (widgets != null) widgets.start();
         started = true;
         watchNativePosition();
         BubbleService.hide(this);
@@ -1872,7 +1928,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         showPanel(box, 560);
     }
 
-    @Override protected void onStop() { if (root != null) { root.removeCallbacks(wake); root.removeCallbacks(nativePositionWatch); started = false; for (PaneView p : panes) p.setResumed(false); runBubbles(); } if (nativePairOpen) { if (media != null) media.removeCallbacks(listen); if (mediaKeys != null) mediaKeys.state(0); } super.onStop(); }
+    @Override protected void onStop() { if (widgets != null) widgets.stop(); if (root != null) { root.removeCallbacks(wake); root.removeCallbacks(nativePositionWatch); started = false; for (PaneView p : panes) p.setResumed(false); runBubbles(); } if (nativePairOpen) { if (media != null) media.removeCallbacks(listen); if (mediaKeys != null) mediaKeys.state(0); } super.onStop(); }
     @Override protected void onResume() {
         super.onResume();
         front = true;
@@ -1986,6 +2042,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
+        if (widgets != null) widgets.save(state);
         state.putInt("nativeReplaceSlot", nativeReplaceSlot);
         state.putBoolean("nativeWebMedia", nativeWebMedia);
         state.putBoolean("splitNativeSelected", splitNativeSelected);
@@ -1995,6 +2052,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         if (media != null) media.removeCallbacks(listen);
         if (host != null) { host.unwatch(this); for (PaneView p : panes) p.closeContent(); }
         if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
+        if (widgets != null) widgets.close(isFinishing());
         super.onDestroy();
     }
 

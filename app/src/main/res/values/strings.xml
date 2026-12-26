@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EVLauncher V36-test</string>
+    <string name="app_name">EVLauncher V38-test</string>
     <string name="back">Quay lại</string>
     <string name="layout">Cách xếp ô</string>
     <string name="swap">Đảo vị trí</string>
@@ -8,7 +8,7 @@
     <string name="settings">Cài đặt</string>
     <string name="rest">Bật màn nghỉ ban đêm</string>
     <string name="rest_exit">Màn nghỉ, chạm để quay lại</string>
-    <string name="empty_open">Chọn ứng dụng</string>
+    <string name="empty_open">Widget và ứng dụng</string>
     <string name="empty_hint">Ô trống</string>
     <string name="single">Một ô</string>
     <string name="dual">Hai ô</string>
@@ -54,7 +54,7 @@
     <string name="in_pane">Đang ở ô %1$d</string>
     <string name="taken">%1$s đang ở ô %2$d, mỗi ứng dụng chỉ đặt được một ô</string>
     <string name="open">Mở</string>
-    <string name="change">Đổi</string>
+    <string name="change">Widget</string>
     <string name="open_failed">Không mở được ứng dụng này</string>
     <string name="no_room">Các ô đều đã có ứng dụng. Đóng một ô rồi tìm lại nhé.</string>
     <string name="crash_title">Lần trước EVLauncher bị văng</string>
@@ -83,7 +83,7 @@
     <string name="app_note">Mở toàn màn hình</string>
     <string name="youtube_here">YouTube trong ô</string>
     <string name="map">Sơ đồ các ô, đang chọn ô %1$d</string>
-    <string name="change_app">Đổi ứng dụng cho ô đang chọn</string>
+    <string name="change_app">Chọn widget hoặc ứng dụng cho ô</string>
     <string name="key_change">Đổi</string>
     <string name="key_clear">Đóng</string>
     <string name="key_layout">Xếp ô</string>
