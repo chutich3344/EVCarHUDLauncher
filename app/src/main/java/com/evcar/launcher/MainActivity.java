@@ -57,6 +57,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     private int active, usedDpi;
     private PaneHost host;
     private boolean helpOpen;
+    private boolean nativePairOpen;
 
     /** Đo vùng hiển thị trước khi dựng giao diện, rồi chọn mật độ điểm ảnh cho vừa. */
     @Override protected void attachBaseContext(Context base) {
@@ -88,6 +89,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         // TextClock lấy tên thứ theo ngôn ngữ mặc định của tiến trình.
         java.util.Locale.setDefault(new java.util.Locale("vi", "VN"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         s = new Store(this);
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
@@ -172,7 +174,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         int high = Math.round(getResources().getDisplayMetrics().heightPixels / getResources().getDisplayMetrics().density) - s.margin * 24;
         boolean tall = high >= 560;
         int used = 16 + (tall ? 80 : 32) + (tall && s.date ? 22 : 0) + (tall ? 72 : 52);
-        int key = Math.max(44, Math.min(78, (high - used) / 6));
+        int key = Math.max(44, Math.min(78, (high - used) / 8));
         if (tall) {
             rail.addView(clockText("HH", 32, t.ink, true), new LinearLayout.LayoutParams(-1, dp(38)));
             rail.addView(clockText("mm", 32, t.accent, true), new LinearLayout.LayoutParams(-1, dp(42)));
@@ -187,6 +189,8 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         rail.addView(map, mapLp);
         key(R.drawable.ic_change, R.string.key_change, R.string.change_app, key, new Runnable() { @Override public void run() { onPick(activePane()); } });
         key(R.drawable.ic_close, R.string.key_clear, R.string.clear, key, new Runnable() { @Override public void run() { clearActive(); } });
+        if (Build.VERSION.SDK_INT >= 32) key(R.drawable.ic_change, R.string.native_pair, R.string.native_pair, key, () -> openNativePair(null));
+        key(R.drawable.ic_play, R.string.media_control, R.string.media_control, key, () -> showMediaControls());
         rail.addView(new Space(this), new LinearLayout.LayoutParams(1, 0, 1));
         key(R.drawable.ic_search, R.string.search_go, R.string.search, key, new Runnable() { @Override public void run() { showSearch(); } });
         key(R.drawable.ic_settings, R.string.settings, R.string.settings, key, new Runnable() { @Override public void run() { showSettings(); } });
@@ -254,6 +258,10 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     }
 
     private void place(PaneView p, Apps.Item item) {
+        if (Build.VERSION.SDK_INT >= 32 && !YOUTUBE.equals(item.id) && !Apps.own(item.id) && !Apps.surface(item.id)) {
+            if (openNativePair(NativePairActivity.launchIntent(item.id))) return;
+            toast(R.string.open_failed); return;
+        }
         // App còn nằm ở ô đang ẩn thì chuyển sang ô này, để không bao giờ trùng khi đổi bố cục.
         for (PaneView o : panes) if (o != p && (YOUTUBE.equals(item.id) ? s.youtube[o.slot] : item.id.equals(s.app[o.slot]))) {
             o.closeContent();
@@ -381,6 +389,9 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     @Override public void onRunInPane(PaneView pane) {
         onPaneTouched(pane);
         if (pane.runInPane()) return;
+        if (Build.VERSION.SDK_INT >= 32 && s.app[pane.slot] != null && !Apps.own(s.app[pane.slot]) && !Apps.surface(s.app[pane.slot])) {
+            openNativePair(NativePairActivity.launchIntent(s.app[pane.slot])); return;
+        }
         int st = host.state();
         if (st == PaneHost.STARTING) host.connect();
         // Đã thiết lập một lần thì làm thẳng bước còn thiếu, không hiện bảng hướng dẫn nữa.
@@ -450,7 +461,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         catch (ActivityNotFoundException e) { toast(R.string.host_no_store); }
     }
 
-    @Override public void onOpenApp(PaneView pane) { if (!pane.runInPane()) onOpenFull(pane); }
+    @Override public void onOpenApp(PaneView pane) { if (!pane.runInPane()) { if (Build.VERSION.SDK_INT >= 32) onRunInPane(pane); else onOpenFull(pane); } }
 
     @Override public void onOpenFull(PaneView pane) {
         android.graphics.Rect at = null;
@@ -556,6 +567,10 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     private void cover(String app) { BubbleService.show(this, app); }
 
     private boolean waze(String to, String at) {
+        if (Build.VERSION.SDK_INT >= 32) {
+            String pkg=WazeLink.app(this); if(pkg==null)return false;
+            return openNativePair(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Say.waze(to,at))).setPackage(pkg));
+        }
         if (!WazeWake.guide(this, Say.waze(to, at))) return false;
         lead(false, false);
         return true;
@@ -566,6 +581,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         Intent i = to == null ? getPackageManager().getLaunchIntentForPackage(GMAPS)
                 : new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(Say.gmaps(to, at))).setPackage(GMAPS);
         if (i == null) return false;
+        if (Build.VERSION.SDK_INT >= 32) return openNativePair(i);
         try { startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (RuntimeException e) { android.util.Log.w("EVLauncher", "mở Google Maps", e); return false; }
         boolean behind = to != null && mapsBehind();
@@ -576,6 +592,23 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
             WazeWake.guideMaps(this);
         }
         return true;
+    }
+
+    private boolean openNativePair(Intent target) {
+        if (Build.VERSION.SDK_INT < 32) return false;
+        boolean phone=false;
+        for (String id:s.app) if (Apps.LANE.equals(id)) { phone=true; break; }
+        hideOverlay(); WazeWake.stop(); BubbleService.hide(this);
+        for (PaneView pane:panes) if (pane.hasYouTube()) pane.mediaKey(MediaKeys.PAUSE);
+        nativePairOpen=true; if(media!=null)media.removeCallbacks(listen); if(mediaKeys!=null)mediaKeys.state(0);
+        try { NativePairActivity.open(this,target,phone); return true; }
+        catch(RuntimeException e){nativePairOpen=false;if(media!=null)media.post(listen);return false;}
+    }
+
+    private void showMediaControls(){
+        enter("media"); LinearLayout b=panel(); b.addView(head("Âm thanh / Nhạc"));
+        b.addView(new MediaControls(this, t, key -> tellPlayer(key)),new LinearLayout.LayoutParams(-1,-2));
+        showPanel(b,440);
     }
 
     /** Google Maps dẫn và đọc đường ở phía sau. Đang tắt hoặc thiếu quyền thì ở lại app Google Maps như cũ. */
@@ -1579,13 +1612,14 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     @Override protected void onResume() {
         super.onResume();
         front = true;
+        nativePairOpen = false;
         for (PaneView p : panes) p.setResumed(true);
         if (media != null) media.post(listen);
     }
     @Override protected void onPause() {
         front = false;
         // Nhạc còn chạy phía sau thì vẫn nhận nút vô lăng.
-        boolean keep = Store.flag(this, Store.KEEP, true) && mediaKeys != null && mediaKeys.playing() && !isFinishing();
+        boolean keep = !nativePairOpen && Store.flag(this, Store.KEEP, true) && mediaKeys != null && mediaKeys.playing() && !isFinishing();
         if (media != null && !keep) media.removeCallbacks(listen);
         for (PaneView p : panes) p.setResumed(false);
         if (mediaKeys != null && !keep) mediaKeys.state(0);
@@ -1648,10 +1682,11 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
 
     /** Hỏi các ô YouTube mỗi 2 giây để Android biết ô nào đang phát mà chuyển nút vô lăng tới. */
     private final Runnable listen = new Runnable() { @Override public void run() {
+        if (nativePairOpen || isDestroyed()) return;
         final int[] best = {0}, left = {panes.length};
         for (final PaneView p : panes) p.playing(new android.webkit.ValueCallback<Integer>() { @Override public void onReceiveValue(Integer v) {
             if (v > best[0]) { best[0] = v; if (v == 2 || player == null || !player.hasYouTube()) player = p; }
-            if (--left[0] != 0 || mediaKeys == null || isDestroyed()) return;
+            if (--left[0] != 0 || mediaKeys == null || isDestroyed() || nativePairOpen) return;
             mediaKeys.state(best[0]);
             if (best[0] > 0 && player != null) mediaKeys.title(player.title());
         } });
@@ -1671,6 +1706,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         return mine && mediaKeys.key(e) || super.dispatchKeyEvent(e);
     }
     @Override protected void onDestroy() {
+        if (media != null) media.removeCallbacks(listen);
         if (host != null) { host.unwatch(this); for (PaneView p : panes) p.closeContent(); }
         if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
         super.onDestroy();
