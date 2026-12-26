@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EVLauncher V28-test</string>
+    <string name="app_name">EVLauncher V30-test</string>
     <string name="back">Quay lại</string>
     <string name="layout">Cách xếp ô</string>
     <string name="swap">Đảo vị trí</string>
@@ -479,4 +479,6 @@
     <string name="maps_back_note">Sau 10 giây tự về EVLauncher. Google Maps đọc đường ở phía sau, chạm Mở app để xem từng khúc rẽ.</string>
     <string name="lane_wrong_how">LANE không nhận mã này. Xem lại mã 6 số trong LANE, mục Cài đặt, Gửi sang box.</string>
     <string name="lane_keep">Giữ mã cũ</string>
+    <string name="native_pair">App native</string>
+    <string name="media_control">Âm thanh</string>
 </resources>
