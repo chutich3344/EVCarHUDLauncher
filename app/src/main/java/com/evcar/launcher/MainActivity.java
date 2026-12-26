@@ -437,12 +437,32 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
             try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
             catch (RuntimeException e) { toast(R.string.setting_missing); }
         } });
+        if (st == PaneHost.MISSING || st == PaneHost.STOPPED && !host.kept()) link(box, R.string.gate_link, new Runnable() { @Override public void run() { showGate(pane); } });
         if (st == PaneHost.ASK) link(box, R.string.host_allow, new Runnable() { @Override public void run() { host.ask(); } });
         if (s.app[pane.slot] != null && !Apps.own(s.app[pane.slot]) && st != PaneHost.READY)
             link(box, R.string.host_full, new Runnable() { @Override public void run() { hideOverlay(); onOpenFull(pane); } });
         link(box, R.string.close, new Runnable() { @Override public void run() { shut(); } });
         showPanel(box, 560);
         helpOpen = true;
+    }
+
+    /** Nói vì sao box không cho bật Tuỳ chọn nhà phát triển, kèm số liệu để chụp ảnh. */
+    private void showGate(final PaneView pane) {
+        DevGate g = DevGate.read(this);
+        enter("gate");
+        LinearLayout box = panel();
+        box.addView(head(R.string.gate_title));
+        TextView say = text(getString(g.text()), 18, t.ink);
+        say.setLineSpacing(0, 1.2f);
+        say.setPadding(dp(16), dp(4), dp(16), dp(8));
+        box.addView(say);
+        TextView raw = text(g.facts, 15, t.ink);
+        raw.setTypeface(android.graphics.Typeface.MONOSPACE);
+        raw.setPadding(dp(16), dp(4), dp(16), dp(12));
+        box.addView(raw);
+        link(box, R.string.back, new Runnable() { @Override public void run() { showHostHelp(pane); } });
+        link(box, R.string.close, new Runnable() { @Override public void run() { shut(); } });
+        showPanel(box, 560);
     }
 
     private void openStore() {

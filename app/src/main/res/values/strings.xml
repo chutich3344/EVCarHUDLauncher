@@ -72,6 +72,14 @@
     <string name="host_about">Bật lần đầu: mở Giới thiệu thiết bị</string>
     <string name="host_about_tip">Tìm Số bản dựng (Build number), bấm 7 lần</string>
     <string name="host_dev">Mở Tuỳ chọn nhà phát triển</string>
+    <string name="gate_link">Kiểm tra box: vì sao không bật được</string>
+    <string name="gate_title">Kiểm tra box</string>
+    <string name="gate_on">Tuỳ chọn nhà phát triển đang bật. Quay lại và bấm Mở Tuỳ chọn nhà phát triển.</string>
+    <string name="gate_monkey">Box đang ở chế độ thử tự động nên Android bỏ qua lần bấm.</string>
+    <string name="gate_user">Android đang chạy bằng người dùng phụ, không phải chủ máy, nên không cho bật.</string>
+    <string name="gate_setup">Android coi box là chưa cài đặt xong lần đầu, nên bỏ qua lần bấm.</string>
+    <string name="gate_policy">Box đã cấm gỡ lỗi bằng quy định của hệ thống.</string>
+    <string name="gate_unknown">Android không báo chỗ chặn nào. Có thể hãng box đã sửa trang Số bản dựng.</string>
     <string name="host_tap">Bấm Khởi động trong Shizuku, xong sẽ tự quay lại</string>
     <string name="host_tap_first">Ghép nối rồi bấm Khởi động trong Shizuku</string>
     <string name="host_allow">Cho phép</string>
