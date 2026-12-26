@@ -7,9 +7,9 @@ import android.widget.*;
 
 /** V26 surface protocol hosted inside an ordinary Launcher pane. Cooperative guest only. */
 final class SurfaceGuestPane extends FrameLayout {
-    private final SurfaceView frame;
-    private final TextView status;
-    private final Runnable touched;
+    private SurfaceView frame;
+    private TextView status;
+    private Runnable touched;
     private Messenger remote;
     private boolean bound, ready, requested, allowed, closed;
     private int width, height, lastW, lastH, generation;
