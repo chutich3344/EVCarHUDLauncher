@@ -4,3 +4,5 @@ rootProject.name = 'EVLauncher'
 include ':app'
 
 include ':surfaceguest'
+
+include ':windowprobe'

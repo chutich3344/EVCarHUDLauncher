@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.evcar.windowprobe'
+ compileSdk 34
+ defaultConfig { applicationId 'com.evcar.windowprobe.v34'; minSdk 30; targetSdk 34; versionCode 44; versionName '0.6.34-test' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
