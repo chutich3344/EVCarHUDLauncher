@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.evcar.launcher.nativepair.v29'
+ compileSdk 34
+ defaultConfig { applicationId 'com.evcar.launcher.nativepair.v29'; minSdk 32; targetSdk 34; versionCode 39; versionName '0.6.29-test' }
+ compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
