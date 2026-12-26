@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+ <queries>
+  <package android:name="com.google.android.apps.maps"/>
+  <package android:name="com.waze"/>
+  <package android:name="vn.vietmap.live"/>
+  <package android:name="com.gofa.mobile"/>
+  <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+ </queries>
+ <application android:label="EVLauncher V29 Native Pair-test" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false" android:hardwareAccelerated="true">
+  <activity android:name=".PairActivity" android:exported="true" android:resizeableActivity="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboardHidden|density">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+ </application>
+</manifest>
