@@ -294,7 +294,7 @@ final class PaneLayout extends ViewGroup {
                 @Override public boolean onDown(MotionEvent e) { return true; }
                 @Override public boolean onScroll(MotionEvent a, MotionEvent b, float dx, float dy) {
                     int e = edge();
-                    if (dragging == null) { swing = 0; bend = 0; bendSpeed = 0; }
+                    if (dragging == null) { swing = 0; bend = 0; bendSpeed = 0; for (PaneView pane : panes) pane.surfaceDragHidden(true); }
                     dragRatio = divider.ratio;
                     along = divider.horizontalLine ? getLeft() + b.getX() : getTop() + b.getY();
                     float limit = dp(46);
@@ -321,6 +321,7 @@ final class PaneLayout extends ViewGroup {
                 dragging = null;
                 preview.setVisibility(GONE);
                 if (a == MotionEvent.ACTION_UP) host.onRatios(done);
+                for (PaneView pane : panes) pane.surfaceDragHidden(false);
                 PaneLayout.this.invalidate();
                 invalidate();
             }
