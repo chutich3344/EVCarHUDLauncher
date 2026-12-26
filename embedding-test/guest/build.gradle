@@ -1,0 +1,13 @@
+plugins { id 'com.android.application' }
+android {
+ namespace 'com.evcar.launcher.frameguest.v25'
+ compileSdk 34
+ defaultConfig {
+  applicationId 'com.evcar.launcher.frameguest.v25'
+  minSdk 28
+  targetSdk 34
+  versionCode 35
+  versionName '0.6.25-test'
+ }
+}
+dependencies { implementation 'androidx.window:window:1.3.0' }
