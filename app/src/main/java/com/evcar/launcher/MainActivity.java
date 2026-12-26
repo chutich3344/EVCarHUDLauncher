@@ -139,8 +139,18 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         pane.closeContent(); forget(pane.slot); s.app[pane.slot] = id;
         pane.setApp(item); s.save();
     }
+    private boolean nativeWebSession() {
+        return nativePairOpen && nativeWebMedia && nativeSlot >= 0 && nativeSlot < panes.length
+                && panes[nativeSlot] != null && panes[nativeSlot].hasYouTube();
+    }
     private boolean nativeMediaKey(String key) {
-        return nativeSplit && nativeWebMedia && panes[nativeSlot].hasYouTube() && panes[nativeSlot].mediaKey(key);
+        return nativeWebSession() && panes[nativeSlot].mediaKey(key);
+    }
+    private void refreshMediaPolling() {
+        if (media == null || mediaKeys == null) return;
+        media.removeCallbacks(listen);
+        if (nativePairOpen && !nativeWebSession()) { mediaKeys.state(0); return; }
+        if (started || front) media.post(listen);
     }
     private void watchNativePosition() {
         root.removeCallbacks(nativePositionWatch);
@@ -158,13 +168,8 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         if (root == null || s == null || isDestroyed() || isFinishing()) return;
         boolean split = isInMultiWindowMode();
         if (split) { nativeLaunching = false; root.removeCallbacks(nativeTimeout); }
-        boolean oldPair = nativePairOpen;
         nativePairOpen = split || nativeLaunching;
-        if (nativePairOpen) {
-            root.removeCallbacks(wake);
-            if (media != null) media.removeCallbacks(listen);
-            if (mediaKeys != null && !oldPair) mediaKeys.state(0);
-        } else if (oldPair && front && media != null) { media.removeCallbacks(listen); media.post(listen); }
+        if (nativePairOpen) root.removeCallbacks(wake);
         boolean right = split && outerRailRight();
         if (split != nativeSplit || (split && right != nativeRailRight)) {
             boolean entering = split && !nativeSplit;
@@ -184,6 +189,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         }
         if (started && split) for (PaneView p : panes) p.setResumed(p.slot == nativeSlot);
         else if (front) for (PaneView p : panes) p.setResumed(true);
+        refreshMediaPolling();
     }
     @Override public void onMultiWindowModeChanged(boolean mode, Configuration config) {
         super.onMultiWindowModeChanged(mode, config);
@@ -785,8 +791,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         }
         nativeLaunching = true; nativePairOpen = true;
         root.removeCallbacks(wake);
-        if (media != null) media.removeCallbacks(listen);
-        if (mediaKeys != null) mediaKeys.state(0);
+        refreshMediaPolling();
         Intent i = new Intent(target).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
         try { startActivity(i); }
         catch (RuntimeException e) {
@@ -808,7 +813,27 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     private void showMediaControls(){
         enter("media"); LinearLayout b=panel(); b.addView(head("Âm thanh / Nhạc"));
         b.addView(new MediaControls(this, t, key -> nativeSplit ? nativeMediaKey(key) : !nativePairOpen && tellPlayer(key)),new LinearLayout.LayoutParams(-1,-2));
+        note(b, splitPairAudit());
         showPanel(b,440);
+    }
+
+    private String splitPairAudit() {
+        String name = "com.android.launcher3.permission.MANAGE_SPLIT_PAIRS";
+        StringBuilder out = new StringBuilder("API chia cặp zin (chỉ đọc):\n");
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.PermissionInfo pi = pm.getPermissionInfo(name, 0);
+            int base = pi.getProtection();
+            String type = base == 0 ? "NORMAL" : base == 1 ? "DANGEROUS" : base == 2 ? "SIGNATURE" : base == 3 ? "SIGNATURE_OR_SYSTEM" : "OTHER(" + base + ")";
+            out.append("MANAGE_SPLIT_PAIRS: ").append(type).append(" flags=0x").append(Integer.toHexString(pi.getProtectionFlags()));
+            out.append("\nQuyền Launcher: ").append(checkSelfPermission(name) == android.content.pm.PackageManager.PERMISSION_GRANTED ? "GRANTED" : "DENIED");
+            android.content.ComponentName a = new android.content.ComponentName("com.android.launcher3", "com.android.launcher3.apppairs.api.SplitPairLaunchActivity");
+            android.content.ComponentName s = new android.content.ComponentName("com.android.launcher3", "com.android.launcher3.apppairs.api.SplitPairService");
+            android.content.pm.ActivityInfo ai = pm.getActivityInfo(a, 0);
+            android.content.pm.ServiceInfo si = pm.getServiceInfo(s, 0);
+            out.append("\nActivity exported=").append(ai.exported).append("\nService exported=").append(si.exported);
+        } catch (Exception e) { out.append("\nKhông đọc đủ API: ").append(e.getClass().getSimpleName()); }
+        return out.toString();
     }
 
     /** Google Maps dẫn và đọc đường ở phía sau. Đang tắt hoặc thiếu quyền thì ở lại app Google Maps như cũ. */
@@ -833,7 +858,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     private boolean front;
 
     private final MediaKeys.Pilot pilot = new MediaKeys.Pilot() {
-        @Override public boolean on() { return front && overlay == null && activePane().hasMap(); }
+        @Override public boolean on() { return !nativePairOpen && front && overlay == null && activePane().hasMap(); }
         @Override public boolean counting() { return activePane().hasMap() && activePane().map().counting(); }
         @Override public void tap(String key) {
             MapsView m = activePane().map();
@@ -1815,17 +1840,16 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         showPanel(box, 560);
     }
 
-    @Override protected void onStop() { if (root != null) { root.removeCallbacks(wake); root.removeCallbacks(nativePositionWatch); started = false; for (PaneView p : panes) p.setResumed(false); runBubbles(); } super.onStop(); }
+    @Override protected void onStop() { if (root != null) { root.removeCallbacks(wake); root.removeCallbacks(nativePositionWatch); started = false; for (PaneView p : panes) p.setResumed(false); runBubbles(); } if (nativePairOpen) { if (media != null) media.removeCallbacks(listen); if (mediaKeys != null) mediaKeys.state(0); } super.onStop(); }
     @Override protected void onResume() {
         super.onResume();
         front = true;
         syncNativeMode();
-        if (!nativePairOpen && media != null) { media.removeCallbacks(listen); media.post(listen); }
     }
     @Override protected void onPause() {
         front = false;
         // Nhạc còn chạy phía sau thì vẫn nhận nút vô lăng.
-        boolean keep = !nativePairOpen && Store.flag(this, Store.KEEP, true) && mediaKeys != null && mediaKeys.playing() && !isFinishing();
+        boolean keep = !isFinishing() && (nativeWebSession() && started || !nativePairOpen && Store.flag(this, Store.KEEP, true) && mediaKeys != null && mediaKeys.playing());
         if (media != null && !keep) media.removeCallbacks(listen);
         for (PaneView p : panes) p.setResumed(started && (nativeSplit || nativeLaunching) && p.slot == nativeSlot);
         if (mediaKeys != null && !keep) mediaKeys.state(0);
@@ -1881,7 +1905,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
 
     /** Ô đang phát trước, rồi tới ô đang chọn, rồi ô YouTube nào cũng được. */
     private boolean tellPlayer(String key) {
-        if (nativePairOpen) return false;
+        if (nativePairOpen) return nativeMediaKey(key);
         if (player != null && player.mediaKey(key) || activePane().mediaKey(key)) return true;
         for (PaneView p : panes) if (p.mediaKey(key)) return true;
         return false;
@@ -1889,7 +1913,19 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
 
     /** Hỏi các ô YouTube mỗi 2 giây để Android biết ô nào đang phát mà chuyển nút vô lăng tới. */
     private final Runnable listen = new Runnable() { @Override public void run() {
-        if (nativePairOpen || isDestroyed()) return;
+        if (isDestroyed() || mediaKeys == null) return;
+        if (nativePairOpen) {
+            if (!started || !nativeWebSession()) { mediaKeys.state(0); return; }
+            final PaneView retained = panes[nativeSlot];
+            retained.playing(v -> {
+                if (isDestroyed() || mediaKeys == null || !started || !nativeWebSession() || retained != panes[nativeSlot]) return;
+                player = retained;
+                mediaKeys.state(v);
+                if (v > 0) mediaKeys.title(retained.title());
+            });
+            media.removeCallbacks(this); media.postDelayed(this, 2000);
+            return;
+        }
         final int[] best = {0}, left = {panes.length};
         for (final PaneView p : panes) p.playing(new android.webkit.ValueCallback<Integer>() { @Override public void onReceiveValue(Integer v) {
             if (v > best[0]) { best[0] = v; if (v == 2 || player == null || !player.hasYouTube()) player = p; }
@@ -1902,7 +1938,10 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     } };
 
     @Override public boolean dispatchKeyEvent(android.view.KeyEvent e) {
-        if (nativePairOpen) return super.dispatchKeyEvent(e);
+        if (nativePairOpen && !nativeWebSession()) {
+            if (mediaKeys != null) mediaKeys.saw(e, R.string.log_screen);
+            return super.dispatchKeyEvent(e);
+        }
         // YouTube web đang dừng thì để Android tự chọn, có thể app nhạc khác đang phát.
         // Nút OK chỉ dừng/phát khi không mở bảng nào, để vẫn chọn được mục trong bảng.
         boolean mine = mediaKeys != null && (mediaKeys.learning() || mediaKeys.playing() || mediaKeys.resting() || mediaKeys.extra(MediaKeys.id(e)) || mediaKeys.steers(e))
