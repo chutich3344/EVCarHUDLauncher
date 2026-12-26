@@ -40,6 +40,9 @@ final class Apps {
     /** Ô có sẵn trong EVLauncher, không phải app của máy. */
     static boolean own(String id) { return LANE.equals(id) || MAPS.equals(id); }
 
+    static final String SURFACE_GUEST = "com.evcar.launcher.surfaceguest.v27";
+    static boolean surface(String id) { ComponentName n = id == null ? null : ComponentName.unflattenFromString(id); return n != null && SURFACE_GUEST.equals(n.getPackageName()); }
+
     private static final int FREEFORM = 5;
 
     /** Đọc nhãn và biểu tượng mất thời gian, gọi ở luồng nền. */
