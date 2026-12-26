@@ -1423,7 +1423,8 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     private void setOverlay(View v, FrameLayout.LayoutParams lp) {
         // Đang mở bảng khác thì không tự đi sau lưng người lái.
         for (PaneView p : panes) if (p.hasMap()) p.map().stopCount();
-        drop(); overlay = v; root.addView(v, lp); }
+        drop(); overlay = v; root.addView(v, lp);
+        for (PaneView p : panes) p.surfacePanelHidden(true); }
 
     private void drop() {
         helpOpen = false;
@@ -1438,6 +1439,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         trail.clear();
         scrolls.clear();
         page = null;
+        for (PaneView p : panes) p.surfacePanelHidden(false);
         return open;
     }
 
