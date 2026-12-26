@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EVLauncher V35-test</string>
+    <string name="app_name">EVLauncher V36-test</string>
     <string name="back">Quay lại</string>
     <string name="layout">Cách xếp ô</string>
     <string name="swap">Đảo vị trí</string>
@@ -481,4 +481,8 @@
     <string name="lane_keep">Giữ mã cũ</string>
     <string name="native_pair">App native</string>
     <string name="media_control">Âm thanh</string>
+    <string name="native_web_choice">Web / LANE + Native</string>
+    <string name="native_oem_choice">Dual Native (launcher zin)</string>
+    <string name="native_oem_open">Mở launcher zin + menu nổi</string>
+    <string name="native_oem_stop">Tắt menu nổi</string>
 </resources>

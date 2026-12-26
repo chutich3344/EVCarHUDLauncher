@@ -334,7 +334,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         rail.addView(map, mapLp);
         key(R.drawable.ic_change, R.string.key_change, R.string.change_app, key, new Runnable() { @Override public void run() { onPick(selectedPane()); } });
         key(R.drawable.ic_close, R.string.key_clear, R.string.clear, key, new Runnable() { @Override public void run() { clearActive(); } });
-        if (Build.VERSION.SDK_INT >= 32) key(R.drawable.ic_change, R.string.native_pair, R.string.native_pair, key, () -> pick(nativeSplit ? panes[externalSlot()] : activePane(), true));
+        if (Build.VERSION.SDK_INT >= 32) key(R.drawable.ic_change, R.string.native_pair, R.string.native_pair, key, this::showNativeChoices);
         key(R.drawable.ic_play, R.string.media_control, R.string.media_control, key, () -> showMediaControls());
         rail.addView(new Space(this), new LinearLayout.LayoutParams(1, 0, 1));
         key(R.drawable.ic_search, R.string.search_go, R.string.search, key, new Runnable() { @Override public void run() { showSearch(); } });
@@ -810,11 +810,42 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         return true;
     }
 
+    private void showNativeChoices() {
+        enter("native_choices"); LinearLayout b = panel(); b.addView(head(R.string.native_pair));
+        link(b, R.string.native_web_choice, () -> pick(nativeSplit ? panes[externalSlot()] : activePane(), true));
+        link(b, R.string.native_oem_choice, this::showOemPair);
+        showPanel(b, 440);
+    }
+
+    private void showOemPair() {
+        enter("oem_pair"); LinearLayout b = panel(); b.addView(head(R.string.native_oem_choice));
+        note(b, "Chọn 2 ứng dụng bằng chức năng chia màn hình của launcher zin Carlinkit. EV giữ menu nổi; không tự ép app chia đôi.");
+        if (!BubbleService.allowed(this)) {
+            note(b, "Cho phép Hiển thị trên ứng dụng khác, quay lại đây rồi bấm Mở launcher zin.");
+            link(b, R.string.over_allow, this::askOverlay);
+        } else link(b, R.string.native_oem_open, this::startOemPair);
+        link(b, R.string.native_oem_stop, () -> { stopService(new Intent(this, OemPairRailService.class)); hideOverlay(); });
+        showPanel(b, 500);
+    }
+
+    private void startOemPair() {
+        Intent stock = OemPairRailService.stock(this);
+        if (stock == null) { Toast.makeText(this, "Không tìm thấy launcher zin Carlinkit", Toast.LENGTH_LONG).show(); return; }
+        if (!OemPairRailService.start(this)) { Toast.makeText(this, "Chưa mở được menu nổi", Toast.LENGTH_LONG).show(); return; }
+        hideOverlay(); WazeWake.stop(); BubbleService.hide(this);
+        if (media != null) media.removeCallbacks(listen);
+        if (mediaKeys != null) mediaKeys.state(0);
+        for (PaneView p : panes) if (p != null && p.hasYouTube()) p.mediaKey(MediaKeys.PAUSE);
+        try { startActivity(stock); }
+        catch (RuntimeException e) { stopService(new Intent(this, OemPairRailService.class)); Toast.makeText(this, "Box không mở được launcher zin", Toast.LENGTH_LONG).show(); }
+    }
+
     private void showMediaControls(){
         enter("media"); LinearLayout b=panel(); b.addView(head("Âm thanh / Nhạc"));
         b.addView(new MediaControls(this, t, key -> nativeSplit ? nativeMediaKey(key) : !nativePairOpen && tellPlayer(key)),new LinearLayout.LayoutParams(-1,-2));
+        link(b, R.string.native_oem_choice, this::showOemPair);
         note(b, splitPairAudit());
-        showPanel(b,440);
+        showPanel(b,500);
     }
 
     private String splitPairAudit() {
@@ -831,7 +862,8 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
             android.content.ComponentName s = new android.content.ComponentName("com.android.launcher3", "com.android.launcher3.apppairs.api.SplitPairService");
             android.content.pm.ActivityInfo ai = pm.getActivityInfo(a, 0);
             android.content.pm.ServiceInfo si = pm.getServiceInfo(s, 0);
-            out.append("\nActivity exported=").append(ai.exported).append("\nService exported=").append(si.exported);
+            out.append("\nActivity exported=").append(ai.exported).append(" permission=").append(ai.permission)
+               .append("\nService exported=").append(si.exported).append(" permission=").append(si.permission);
         } catch (Exception e) { out.append("\nKhông đọc đủ API: ").append(e.getClass().getSimpleName()); }
         return out.toString();
     }

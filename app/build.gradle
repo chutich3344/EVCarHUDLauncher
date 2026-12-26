@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.evcar.launcher'
     compileSdk 34
-    defaultConfig { applicationId 'com.evcar.launcher.test.v35'; minSdk 28; targetSdk 34; versionCode 45; versionName '0.6.35-test' }
+    defaultConfig { applicationId 'com.evcar.launcher.test.v36'; minSdk 28; targetSdk 34; versionCode 46; versionName '0.6.36-test' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
 dependencies { implementation fileTree(dir: 'libs', include: ['*.jar']) } // Shizuku API 13.1.5 (MIT)
