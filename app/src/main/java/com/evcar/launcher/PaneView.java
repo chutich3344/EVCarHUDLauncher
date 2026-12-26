@@ -54,6 +54,8 @@ final class PaneView extends FrameLayout {
     private LaneView lane;
     private MapsView map;
     private HostedView hosted;
+    private SurfaceGuestPane surfaceGuest;
+    private boolean surfacePanelHidden, surfaceDragHidden;
     private String hostError;
     private View videoView;
     private WebChromeClient.CustomViewCallback videoCallback;
@@ -207,6 +209,17 @@ final class PaneView extends FrameLayout {
     /** Mở app ngay trong ô. false khi ô trống, ô đang chạy thứ khác, hoặc Shizuku chưa sẵn sàng. */
     boolean runInPane() {
         PaneHost host = PaneHost.get(getContext());
+        if (surfaceGuest != null) { surfaceGuest.retry(); return true; }
+        if (app != null && Apps.surface(app.id)) {
+            clearMessage();
+            if (android.os.Build.VERSION.SDK_INT < 30) {
+                hostError = "Surface Frame cần Android 11 trở lên"; showIdle(); return true;
+            }
+            surfaceGuest = new SurfaceGuestPane(getContext(), new Runnable() { @Override public void run() { host.onPaneTouched(PaneView.this); } });
+            addView(surfaceGuest, new LayoutParams(-1, -1));
+            applyState();
+            return true;
+        }
         if (hosted != null) return true;
         if (app == null || Apps.own(app.id) || !host.ready()) return false;
         hostError = null;
@@ -231,9 +244,14 @@ final class PaneView extends FrameLayout {
         if (hosted == null && web == null) showIdle();
     }
 
-    boolean isHosted() { return hosted != null; }
+    boolean isHosted() { return hosted != null || surfaceGuest != null; }
+
+    void surfacePanelHidden(boolean hidden) { surfacePanelHidden = hidden; applySurfaceState(); }
+    void surfaceDragHidden(boolean hidden) { surfaceDragHidden = hidden; applySurfaceState(); }
+    private void applySurfaceState() { if (surfaceGuest != null) surfaceGuest.setEnabledInPane(showing && resumed && !surfacePanelHidden && !surfaceDragHidden); }
 
     private void dropHosted() {
+        if (surfaceGuest != null) { SurfaceGuestPane view = surfaceGuest; surfaceGuest = null; view.close(); removeView(view); }
         if (hosted == null) return;
         HostedView v = hosted;
         hosted = null;
@@ -250,7 +268,7 @@ final class PaneView extends FrameLayout {
         lane = null;
     }
 
-    private void showIdle() { if (lane != null || map != null || hosted != null) return; if (app == null) showEmpty(); else showApp(); }
+    private void showIdle() { if (lane != null || map != null || hosted != null || surfaceGuest != null) return; if (app == null) showEmpty(); else showApp(); }
 
     private void showEmpty() { showMessage(R.string.empty_hint, R.string.empty_open, 0, new Runnable() {
         @Override public void run() { host.onPick(PaneView.this); }
@@ -326,7 +344,7 @@ final class PaneView extends FrameLayout {
                 @Override public void run() { host.onOpenFull(PaneView.this); }
             }), full);
         }
-        if (!PaneHost.get(getContext()).ready()) {
+        if (!Apps.surface(app.id) && !PaneHost.get(getContext()).ready()) {
             LinearLayout.LayoutParams in = new LinearLayout.LayoutParams(-2, dp(52));
             in.setMargins(0, dp(10), 0, 0);
             box.addView(pill(R.string.host_run, theme.bg, theme.ink, new Runnable() {
@@ -485,6 +503,7 @@ final class PaneView extends FrameLayout {
     private boolean alive() { return web != null && showing && (resumed || Store.flag(getContext(), Store.KEEP, true)); }
 
     private void applyState() {
+        applySurfaceState();
         if (lane != null) lane.setOn(showing && resumed);
         if (map != null) map.setOn(showing && resumed);
         if (web == null) return;
