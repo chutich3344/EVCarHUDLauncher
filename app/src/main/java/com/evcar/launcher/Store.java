@@ -37,6 +37,7 @@ final class Store {
         date = p.getBoolean("date", true);
         full = p.getBoolean("full", true);
         windows = p.getBoolean("windows", false);
+        ratios[LayoutMath.R_DUAL] = 0.4f;
         for (int i = 0; i < ratios.length; i++) {
             float v = p.getFloat("ratio" + i, ratios[i]);
             if (v >= LayoutMath.MIN && v <= 1 - LayoutMath.MIN) ratios[i] = v;
@@ -51,6 +52,10 @@ final class Store {
             youtube[i] = p.getBoolean("youtube" + i, false);
             url[i] = p.getString("url" + i, null);
             app[i] = youtube[i] ? null : p.getString("app" + i, null);
+            if (!p.contains("mode") && !p.contains("app" + i) && !youtube[i]) {
+                if (i == 0) app[i] = Apps.SURFACE_ID;
+                else if (i == 1) app[i] = Apps.MAPS;
+            }
         }
     }
 
