@@ -12,7 +12,7 @@ final class SurfaceGuestPane extends FrameLayout {
     private final Runnable touched;
     private Messenger remote;
     private boolean bound, ready, requested, allowed, closed;
-    private int width, height, lastW, lastH;
+    private int width, height, lastW, lastH, generation;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), m -> {
         if (m.what == 10) {
             try {
@@ -20,13 +20,14 @@ final class SurfaceGuestPane extends FrameLayout {
                 b.setClassLoader(SurfaceControlViewHost.SurfacePackage.class.getClassLoader());
                 SurfaceControlViewHost.SurfacePackage p = b.getParcelable("surface");
                 if (p != null) {
-                    if (!closed && ready && allowed && requested) {
+                    if (!closed && ready && allowed && requested && m.arg1==generation) {
                         frame.setChildSurfacePackage(p);
                         status.setVisibility(GONE);
                     } else { p.release(); }
                 } else fail("Guest không gửi SurfacePackage");
             } catch (Exception e) { fail("Surface attach: " + e.getMessage()); }
-        } else if (m.what == 11) fail(m.getData().getString("status","Guest lỗi"));
+        } else if (m.what == 11 && m.arg1==generation) fail(m.getData().getString("status","Guest lỗi"));
+        else if (m.what == 12 && m.arg1==generation && allowed) touched.run();
         return true;
     }));
     private final ServiceConnection connection = new ServiceConnection() {
@@ -97,7 +98,7 @@ final class SurfaceGuestPane extends FrameLayout {
         try {
             IBinder token=frame.getHostToken();
             if (token==null || frame.getDisplay()==null) return;
-            Message m=Message.obtain(null,requested?2:1);
+            Message m=Message.obtain(null,requested?2:1); m.arg1=generation;
             Bundle b=new Bundle(); b.putBinder("token",token);
             b.putInt("display",frame.getDisplay().getDisplayId()); b.putInt("w",width); b.putInt("h",height);
             m.setData(b);m.replyTo=replies;remote.send(m);requested=true;lastW=width;lastH=height;
@@ -105,7 +106,7 @@ final class SurfaceGuestPane extends FrameLayout {
     }
     private void releaseRemote() {
         if (remote!=null && requested) try { remote.send(Message.obtain(null,3)); } catch(Exception ignored) {}
-        requested=false;lastW=lastH=0;
+        requested=false;lastW=lastH=0;generation++;
     }
     private void fail(String why) {
         releaseRemote();
