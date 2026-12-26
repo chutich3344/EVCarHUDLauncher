@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Không có quyền Internet: chữ đọc được chỉ chuyển cho EVLauncher trên cùng máy. -->
+    <permission android:name="com.evcar.launcher.permission.GF" android:protectionLevel="signature"/>
+    <uses-permission android:name="com.evcar.launcher.permission.GF"/>
+    <queries><package android:name="com.gofa.mobile"/></queries>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <application android:label="@string/app" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        <activity android:name=".Setup" android:exported="true" android:resizeableActivity="true">
+            <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <provider android:name=".Give" android:authorities="com.evcar.launcher.gf" android:exported="true" android:permission="com.evcar.launcher.permission.GF"/>
+        <service android:name=".Notes" android:exported="true" android:label="@string/app" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+        <service android:name=".Eyes" android:exported="true" android:label="@string/app" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/eyes"/>
+        </service>
+    </application>
+</manifest>

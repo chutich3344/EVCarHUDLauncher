@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">EVLauncher GF</string>
+    <string name="eyes">Chỉ đọc chữ trên màn của GOFA để lấy giới hạn tốc độ cho EVLauncher. Không bấm thay bạn, không gửi gì ra mạng.</string>
+    <string name="about">App phụ của EVLauncher, chỉ đọc GOFA. Làm lần lượt ba bước, mỗi bước một lần.</string>
+    <string name="s1">1. Cho phép đọc thông báo của GOFA</string>
+    <string name="s2">2. Cho phép đọc chữ trên màn của GOFA</string>
+    <string name="s3">Nút mờ hoặc báo “Chế độ cài đặt bị hạn chế”: bấm đây, rồi ⋮, rồi “Cho phép chế độ cài đặt bị hạn chế”</string>
+    <string name="s4">3. Mở GOFA và chạy thử</string>
+    <string name="ok">Đã bật</string>
+    <string name="off">Chưa bật</string>
+    <string name="read">Chữ đọc được từ GOFA (chụp màn này gửi lại):</string>
+    <string name="empty">Chưa có gì. Mở GOFA, chạy một đoạn rồi quay lại đây.</string>
+    <string name="limit">Giới hạn đang đọc được: %1$d</string>
+    <string name="no_limit">Giới hạn: GOFA chưa ghi rõ bằng chữ</string>
+    <string name="none">Box không có màn cài đặt này</string>
+    <string name="gofa">Máy chưa cài GOFA</string>
+</resources>
