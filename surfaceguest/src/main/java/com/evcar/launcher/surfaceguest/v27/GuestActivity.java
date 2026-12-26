@@ -1,3 +1,3 @@
 package com.evcar.launcher.surfaceguest.v27;
 import android.app.Activity;import android.os.Bundle;import android.widget.TextView;
-public class GuestActivity extends Activity{protected void onCreate(Bundle b){super.onCreate(b);TextView t=new TextView(this);t.setTextSize(22);t.setText("LANE Flat V2 Guest V28 đã cài.\nMở EVLauncher V28 chọn ô, bấm Đổi và chọn LANE Flat V2 Guest.\nKhông cần mở Activity này khi test.");t.setPadding(20,20,20,20);setContentView(t);}}
+public class GuestActivity extends Activity{protected void onCreate(Bundle b){super.onCreate(b);TextView t=new TextView(this);t.setTextSize(22);t.setText("LANE Flat V2 Guest V30 đã cài.\nMở EVLauncher V30 chọn ô, bấm Đổi và chọn LANE Flat V2 Guest.\nKhông cần mở Activity này khi test.");t.setPadding(20,20,20,20);setContentView(t);}}
