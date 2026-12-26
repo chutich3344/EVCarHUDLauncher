@@ -83,9 +83,9 @@ final class SurfaceGuestPane extends FrameLayout {
         if (closed || !allowed || !isAttachedToWindow()) return;
         if (!bound) {
             try {
-                Intent i = new Intent().setComponent(new ComponentName(Apps.SURFACE_GUEST, Apps.SURFACE_GUEST + ".FrameService"));
+                Intent i = new Intent().setComponent(new ComponentName(Apps.SURFACE_GUEST, Apps.SURFACE_CLASS + ".FrameService"));
                 bound = getContext().bindService(i, connection, Context.BIND_AUTO_CREATE);
-                if (!bound) { fail("Cài LANE Surface Guest V27 • chạm để nối lại"); return; }
+                if (!bound) { fail("Cài LANE Surface Guest V28 • chạm để nối lại"); return; }
             } catch (Exception e) { fail("Không nối được Guest: "+e.getMessage()); return; }
         }
         frame.setVisibility(VISIBLE);
