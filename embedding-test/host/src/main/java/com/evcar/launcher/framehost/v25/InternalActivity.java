@@ -1,0 +1,7 @@
+package com.evcar.launcher.framehost.v25;
+import android.app.*;import android.content.res.Configuration;import android.os.*;import android.widget.*;import androidx.window.embedding.*;
+public class InternalActivity extends Activity{
+ TextView state;int n;Handler h=new Handler(Looper.getMainLooper());Runnable tick=new Runnable(){public void run(){state.setText("SAME PACKAGE\nEmbedded: "+ActivityEmbeddingController.getInstance(InternalActivity.this).isActivityEmbedded(InternalActivity.this)+"\nTask #"+getTaskId()+" / Host #"+getIntent().getIntExtra("hostTask",-1)+"\n"+getResources().getConfiguration().screenWidthDp+" × "+getResources().getConfiguration().screenHeightDp+" dp");h.postDelayed(this,750);}};
+ public void onCreate(Bundle b){super.onCreate(b);LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setBackgroundColor(0xff194b42);l.setPadding(12,12,12,12);setContentView(l);state=new TextView(this);state.setTextColor(-1);state.setTextSize(20);l.addView(state);Button t=new Button(this);t.setText("Chạm • 0");t.setOnClickListener(v->t.setText("Chạm • "+(++n)));l.addView(t);Button x=new Button(this);x.setText("Đóng");x.setOnClickListener(v->finish());l.addView(x);h.post(tick);}
+ protected void onDestroy(){h.removeCallbacksAndMessages(null);super.onDestroy();}
+}
