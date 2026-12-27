@@ -35,8 +35,8 @@ with sync_playwright() as pl:
  hit('[data-nav=settings]');shot('settings')
  for cat in ['wheel','quickball','home-dock','alert-src']:hit('[data-cat='+cat+']');shot(cat)
  hit('[data-opt=opt2]');hit('[data-nav=home]');shot('opt2')
- hit('[data-action=open-app-picker]');shot('picker')
- hit('[data-id="com.waze/Main"]')
+ hit('[data-action=open-app-picker][data-target=home]');shot('picker')
+ hit('[data-action=pick-box-app][data-id="com.waze/Main"]')
  assert p.evaluate("logs.at(-1)")==['widgets','com.waze/Main','']
  p.set_viewport_size({'width':462,'height':540})
  p.evaluate("splitMode('widgets','com.waze/Main')")

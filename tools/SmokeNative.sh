@@ -71,7 +71,7 @@ function screen() {
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:|mFocusedApp|mCurrentFocus' | head -12 || true
 }
 function tap() { adb shell input tap "$1" "$2"; sleep 2; }
-function launch() { adb shell am start -W -n "$activity"; sleep 5; }
+function launch() { adb shell am start -W -n "$activity"; sleep 9; }
 function resolve() {
  adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$1" | tr -d '\r' | tail -1 | sed 's@^\([^/]*\)/\.@\1/\1.@'
 }
@@ -97,10 +97,10 @@ screen settings
 tap 493 100
 sleep 5
 screen wake
-adb logcat -d -s BoxWake:I
-clean
-launch
-tap 350 298
+adb shell dumpsys activity activities > wake.txt
+adb logcat -d -s BoxWake:I > wake.log
+cat wake.log
+tap 350 341
 sleep 4
 screen widgets
 adb shell dumpsys activity activities > widgets.txt
@@ -115,3 +115,11 @@ screen dual
 adb shell dumpsys activity activities > dual.txt
 adb logcat -d -s AndroidRuntime:E BoxPair:I BoxWake:I Dashboard:W | tail -45
 adb shell pidof "$pkg"
+grep -q 'fixture access' wake.log
+grep -q 'fixture foreground' wake.log
+grep -Eq 'return after 3[0-9]{3}ms' wake.log
+grep 'topResumedActivity' wake.txt | grep -F "$pkg/"
+grep 'topResumedActivity' widgets.txt | grep -F "$pkg/"
+grep 'topResumedActivity' widgets.txt | grep -F "$primary/"
+grep 'topResumedActivity' dual.txt | grep -F "$primary/"
+grep 'topResumedActivity' dual.txt | grep -F "$other/"
