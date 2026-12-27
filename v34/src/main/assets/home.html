@@ -2628,6 +2628,9 @@
   .car-bezel .car-screen{width:100vw!important;height:100vh!important;border-radius:0!important;}
   /* disable text selection / long-press callouts on the head unit */
   *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
+  /* Lịch âm: ẩn 2 chấm trang trí ở giữa để chữ THÁNG/thứ không chồng khi font trên box rộng hơn */
+  .lunar-block-top .lunar-rings{display:none!important;}
+  .lunar-block-top>span{white-space:nowrap!important;letter-spacing:0!important;}
 </style>
 <script id="evcar-bridge">
   // Chống lỗi nếu thanh mô phỏng bị ẩn: không làm gì thêm, mọi listener vẫn gắn vào phần tử đã ẩn.
