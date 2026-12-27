@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   box:
     runs-on: ubuntu-24.04
@@ -49,3 +50,53 @@ jobs:
         with:
           name: Dashboard-fixtures
           path: "*.png"
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare Android 14 test device
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          sudo setfacl -m "u:$(whoami):rw" /dev/kvm || sudo chown "$(whoami)" /dev/kvm
+          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" > /tmp/sdk.log
+          echo no | avdmanager create avd -n dashboard -k "system-images;android-34;google_apis;x86_64" -f
+          adb start-server
+          nohup emulator -avd dashboard -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot > /tmp/avd.log 2>&1 < /dev/null &
+          timeout 150 adb wait-for-device || { tail -40 /tmp/avd.log; exit 1; }
+          timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82
+          adb shell wm density 160
+          adb shell wm size 960x540
+      - name: Get this run's APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in {1..45}; do
+            if gh run download "$GITHUB_RUN_ID" -n EVLauncher-3.4-box; then break; fi
+            sleep 4
+          done
+          test -s EVLauncher-3.4-box.apk
+      - name: Install, open and test real dashboard
+        run: |
+          adb install -t EVLauncher-3.4-box.apk
+          adb logcat -c
+          adb shell am start -W -n com.evcar.launcher.dashboard34/com.evcar.launcher.DashboardActivity
+          sleep 10
+          adb exec-out screencap -p > android-home.png
+          adb shell pidof com.evcar.launcher.dashboard34
+          adb shell uiautomator dump /sdcard/hierarchy.xml
+          adb pull /sdcard/hierarchy.xml .
+          adb logcat -d -s AndroidRuntime:E chromium:E Dashboard:W | tail -n 35
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          nodes=ET.parse('hierarchy.xml').findall('.//node')
+          print([(n.get('class'),n.get('text','')[:60]) for n in nodes[:28]])
+          assert sum(n.get('class')=='android.webkit.WebView' for n in nodes)>=2
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-14-check
+          path: android-home.png

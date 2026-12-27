@@ -255,7 +255,7 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
             for(String key:new ArrayList<>(pages.keySet())){
                 if(active.contains(key))continue;
                 WebView w=pages.get(key);
-                if(w.isShown()){w.setVisibility(View.INVISIBLE);w.onPause();}
+                if(w.getVisibility()==View.VISIBLE){w.setVisibility(View.INVISIBLE);w.onPause();}
                 if(pages.size()>2){pages.remove(key);frame.removeView(w);w.destroy();}
             }
         }catch(Exception e){android.util.Log.w("Dashboard","panes",e);}

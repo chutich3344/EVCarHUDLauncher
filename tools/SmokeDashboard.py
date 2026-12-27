@@ -25,6 +25,12 @@ with sync_playwright() as pl:
  hit('[data-nav=modes]');hit('[data-view=dual-native]');shot('native')
  hit('#pair');hit('#qbBall');shot('qb');hit('[data-action=qb-close]')
  hit('[data-nav=modes]');hit('[data-view=dual-web]');shot('dual')
+ assert len(p.evaluate('slots'))==2
+ r=p.locator('#splitDivider').bounding_box()
+ p.mouse.move(r['x']+8,r['y']+90);p.mouse.down();p.mouse.move(292,240,steps=6);p.mouse.up();p.wait_for_timeout(350)
+ assert p.evaluate('slots[0].w') < .39
+ hit('#topSwapBtn')
+ assert p.evaluate('slots[0].id')=='webgm'
  print('web',p.evaluate('slots'))
  hit('[data-nav=settings]');shot('settings')
  for cat in ['wheel','quickball','home-dock','alert-src']:hit('[data-cat='+cat+']');shot(cat)
@@ -35,5 +41,10 @@ with sync_playwright() as pl:
  p.evaluate("""live.weather={temp:31,desc:'Ít mây',hum:60,wind:12,aqi:55,days:Array(7).fill({day:'2026-12-27',high:36,low:28,rain:36,desc:'Nắng'})};updateBox(live)""")
  shot('forecast')
  print('logs',p.evaluate('logs'),errs)
+ assert p.evaluate('logs[0]')==['launch','com.waze/Main','com.youtube/Main']
+ p.set_viewport_size({'width':1280,'height':560})
+ hit('[data-nav=home]');shot('wide')
+ hit('[data-nav=settings]');hit('[data-cat=wheel]');hit('[data-dir=next]');p.wait_for_timeout(550)
+ assert ['media','next',''] in p.evaluate('logs')
  assert not errs
  b.close()

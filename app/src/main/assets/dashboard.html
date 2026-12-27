@@ -1169,7 +1169,7 @@ button,select{font:inherit;color:inherit}
 .box-800 .lunar-month-card{padding:10px;gap:6px}.box-800 .weather-page{padding:12px;grid-template-columns:1fr 1fr;gap:8px}
 .box-800 .w-day-row{padding:9px 3px;font-size:11px}.box-800 .glass-pill{font-size:10px;padding:5px}
 .box-800 .cf-side{width:68px;height:68px}.box-800 .cf-center{height:100px;width:100px}
-.box-800 .pane-hdr .set-select{max-width:100px}.box-800 .main-stage-header{flex-wrap:wrap}
+.box-800 .pane-hdr .set-select{max-width:145px}.drag-divider{width:25px}.car-toast{pointer-events:none}.pane-hdr>button{min-height:28px}.box-800 .main-stage-header{flex-wrap:wrap}
 .box-800 .status-bar{gap:4px}.box-800 .status-left,.box-800 .status-right{gap:4px}
 .box-800 .set-cat-btn{font-size:11px;padding:10px}
 #pair{background:var(--accent);color:var(--accent-fg)}
@@ -1363,16 +1363,16 @@ button,select{font:inherit;color:inherit}
         pickerFilter: 'all',
         compatWarning: '',
         // Telemetry
-        cpuTemp: 46.2,
+        
         mainAppId: 'webgm',
         topWidget: 'traffic-alert',
         bottomWidget: 'lunar-block',
         // Lunar Page
-        calYear: 2026, calMonth: 12, calSelectedDay: 27,
+        calYear: 0, calMonth: 0, calSelectedDay: 0,
         // Weather
         tempUnit: 'C', selectedWeatherDay: 0,
         // Music
-        musicSource: 'session', trackIdx: 0, playing: true, progressSec: 84, volume: 65,
+        musicSource: 'session', trackIdx: 0, playing: false, progressSec: 0,
         // Settings
         settingsCat: 'theme', // theme | alert-src | wheel | home-dock | quickball
         selectedWheelBtn: 'next',
@@ -1441,11 +1441,11 @@ button,select{font:inherit;color:inherit}
         BOX_APPS=WEB_APPS.concat(natives);
         function pick(id,re,avoid){
           const candidates=natives.filter(a=>a.id!==avoid);
-          const a=candidates.find(a=>a.id===id)||candidates.find(a=>re.test(a.id+' '+a.name))||candidates[0];return a?a.id:'';
+          const a=candidates.find(a=>a.id===id)||candidates.find(a=>re.test(a.id+' '+a.name));return a?a.id:'';
         }
         if(!BOX_APPS.some(a=>a.id===state.mainAppId))state.mainAppId='webgm';
         state.dualLeftApp=pick(state.dualLeftApp,/vietmap|waze|google.android.apps.maps/i);
-        state.dualRightApp=pick(state.dualRightApp,/youtube|spotify/i,state.dualLeftApp);
+        state.dualRightApp=pick(state.dualRightApp,/youtube/i,state.dualLeftApp);
         if(['dual-native','home'].includes(state.view)||state.appPickerOpen)renderWorkspace();
       };
       function getScenarioData(){
@@ -1454,7 +1454,7 @@ button,select{font:inherit;color:inherit}
         const over=d.over||speed>0&&limit>0&&speed>limit;
         let title=esc(d.title)||'Chưa có cảnh báo',distance=dist(d.distance),type=d.sign===2?'speedcam':d.sign===3?'redlight':d.title?'info':'none';
         if(d.zone!=null){type='avgzone';title='Đo tốc độ trung bình';distance=dist(d.zone)+(d.advise>0?' · ≤ '+d.advise:'');}
-        if(over){type='over';title='Vượt tốc độ'+(speed>limit&&limit>0&&d.speed>=0?' +'+(speed-limit)+' km/h':'');distance=esc(d.title||'Giảm tốc')+' '+dist(d.distance);}
+        if(over){type='over';title='Vượt tốc độ'+(d.speed>d.limit&&d.limit>0&&d.speed>=0?' +'+(speed-limit)+' km/h':'');distance=esc(d.title||'Giảm tốc')+' '+dist(d.distance);}
         const lanes=d.lanes||[];
         return {isGpsOnly:source==='GPS',srcBadge:{cls:source==='Waze'?'waze':'gofa',text:'● '+source},speed,limit,overspeed:over,
           street:source==='GPS'?(!d.gps?'Chưa cấp vị trí':speed==='—'?'Đang chờ tốc độ GPS':'Vị trí gần nhất'):esc(d.street||'Chưa có chỉ dẫn'),
@@ -1517,7 +1517,7 @@ button,select{font:inherit;color:inherit}
       }
       function fmtTime(sec) { return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
       function fmtTemp(c) { return state.tempUnit === 'C' ? c + '°C' : Math.round(c * 1.8 + 32) + '°F'; }
-      function getBoxApp(id) { return BOX_APPS.find(function (a) { return a.id === id; }) || BOX_APPS[0]; }
+      function getBoxApp(id) { return BOX_APPS.find(function (a) { return a.id === id; }) || {name:'Chọn ứng dụng',color:'#8b949e',id:'',type:'native'}; }
       function getCurrentTrack() { const l = MUSIC_SOURCES[state.musicSource].tracks; return l[state.trackIdx % l.length]; }
       function showToast(msg) {
         const el = document.getElementById('carToast');
@@ -1800,7 +1800,7 @@ button,select{font:inherit;color:inherit}
       function renderAppPreview(id){
         if(state.view!=='dual-native'&&WEB_APPS.some(a=>a.id===id))return '<div class="web-slot" data-page="'+id+'">Đang mở trang…</div>';
         const app=natives.find(a=>a.id===id);
-        if(!app)return '<div class="native-card">Chọn một ứng dụng trên box</div>';
+        if(!app)return '<div class="native-card">Chọn ứng dụng bằng nút Đổi App ở trên</div>';
         return '<div class="native-card"><div class="tile-icon" style="width:70px;height:70px;font-size:25px;background:'+app.color+'">'+app.short+'</div><strong>'+app.name+'</strong><button class="chip-btn active" data-action="launch" data-id="'+id+'">Mở toàn màn hình ↗</button><div style="color:var(--card-sub)">'+(state.view==='home'?'Cho phép hiện nổi để xem bóng tốc độ trên ứng dụng.':'Chọn Mở cặp để yêu cầu Android chia màn hình.<br>Tỷ lệ thực tế do box điều khiển.')+'</div></div>';
       }
       function renderWidgetSlot(slotName, widgetType) {
@@ -2007,7 +2007,7 @@ button,select{font:inherit;color:inherit}
             '</div>' +
             '<div class="snap-ticks" id="snapTicks"><span class="snap-tick" data-tick="35" style="left:35%;">35%</span><span class="snap-tick" data-tick="50" style="left:50%;">50%</span><span class="snap-tick" data-tick="65" style="left:65%;">65%</span></div>' +
             '<div class="qb-host side-' + state.qbSide + (state.qbOpen ? ' open' : '') + '" id="qbHost" style="top:' + state.qbTopPct + '%;">' +
-              '<button class="qb-ball' + (state.qbStyle === 'edge' ? ' edge-style' : '') + '" id="qbBall" title="Phím nổi">' + (state.qbStyle === 'edge' ? '⋮' : '⧉') + '</button>' +
+              '<button class="qb-ball' + (state.qbStyle === 'edge' ? ' edge-style' : '') + '" id="qbBall" title="Phím nổi">' + (state.qbStyle === 'edge' ? '⋮' : '•••') + '</button>' +
               '<div class="qb-drawer">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;">' +
                   '<span style="color:var(--accent);">● PHÍM NỔI</span>' +
@@ -2033,7 +2033,7 @@ button,select{font:inherit;color:inherit}
         return (
           '<div class="split-workspace anim-' + state.dividerAnim + '" id="splitWrap">' +
             '<div class="split-pane-left" id="splitLeft" style="width:' + state.dualWebRatio + '%;">' +
-              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:var(--accent);">WEB TRÁI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="left">' + optsL + '</select></div>' +
+              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:var(--accent);">WEB TRÁI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="left">' + optsL + '</select><button class="pane-hdr-btn" data-id="' + state.dualWebLeft + '" data-action="refresh">↻</button></div>' +
               renderAppPreview(state.dualWebLeft) +
             '</div>' +
             '<div class="drag-divider" id="splitDivider" data-split-type="dual-web">' +
@@ -2041,7 +2041,7 @@ button,select{font:inherit;color:inherit}
               '<div class="drag-ratio-badge tabular" id="dragRatioBadge">' + state.dualWebRatio + '% | ' + (100 - state.dualWebRatio) + '%</div>' +
             '</div>' +
             '<div class="split-pane-right">' +
-              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:#10B981;">WEB PHẢI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="right">' + optsR + '</select></div>' +
+              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:#10B981;">WEB PHẢI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="right">' + optsR + '</select><button class="pane-hdr-btn" data-id="' + state.dualWebRight + '" data-action="refresh">↻</button></div>' +
               renderAppPreview(state.dualWebRight) +
             '</div>' +
             '<div class="snap-ticks" id="snapTicks"><span class="snap-tick" data-tick="35" style="left:35%;">35%</span><span class="snap-tick" data-tick="50" style="left:50%;">50%</span><span class="snap-tick" data-tick="65" style="left:65%;">65%</span></div>' +
@@ -2126,7 +2126,7 @@ button,select{font:inherit;color:inherit}
                 '<div class="autosave-bar-wrap ' + state.autoSaveStatus + '" id="autoSaveBox"><div id="autoSaveText"></div><div class="autosave-track"><div class="autosave-fill" id="autoSaveFill"></div></div></div>' +
               '</div>' +
             '</div>' +
-            '<div class="set-row"><span class="mono" style="font-size:11px;color:var(--accent);">' + state.swcSnifferLog + '</span><div style="display:flex;gap:6px;"><button class="chip-btn" data-action="sim-swc" data-dir="prev">Test &lt;</button><button class="chip-btn" data-action="sim-swc" data-dir="next">Test &gt;</button></div></div>';
+            '<div class="set-row"><span class="mono" style="font-size:11px;color:var(--accent);">' + esc(state.swcSnifferLog) + '</span><div style="display:flex;gap:6px;"><button class="chip-btn" data-action="sim-swc" data-dir="prev">Test &lt;</button><button class="chip-btn" data-action="sim-swc" data-dir="next">Test &gt;</button></div></div>';
         } else if (state.settingsCat === 'home-dock') {
           const curApp = getBoxApp(state.mainAppId);
           const wOptsTop = WIDGET_TYPES.map(function (w) { return '<option value="' + w.id + '"' + (state.topWidget === w.id ? ' selected' : '') + '>' + w.label + '</option>'; }).join('');
@@ -2185,6 +2185,7 @@ button,select{font:inherit;color:inherit}
       }
       function renderWorkspace() {
         const ws = document.getElementById('workspace');
+        const prior=ws.querySelector('.settings-detail'), scroll=prior&&prior.dataset.cat===state.settingsCat?prior.scrollTop:0;
         if (state.view === 'home') ws.innerHTML = renderHome();
         else if (state.view === 'lunar') ws.innerHTML = renderLunarPage();
         else if (state.view === 'weather') ws.innerHTML = renderWeatherPage();
@@ -2192,6 +2193,8 @@ button,select{font:inherit;color:inherit}
         else if (state.view === 'dual-native') ws.innerHTML = renderDualNative();
         else if (state.view === 'dual-web') ws.innerHTML = renderDualWeb();
         else if (state.view === 'settings') ws.innerHTML = renderSettingsPage();
+        const detail=ws.querySelector('.settings-detail');
+        if(detail){detail.dataset.cat=state.settingsCat;detail.scrollTop=scroll;}
         renderMenubar();
         updateStatusBar();
         updateAutoSaveUI();
@@ -2379,8 +2382,8 @@ button,select{font:inherit;color:inherit}
         } else if (act === 'qb-close') {
           state.qbOpen = false; renderWorkspace();
         } else if (act === 'qb-full') {
-          state.mainAppId = el.dataset.side === 'left' ? state.dualLeftApp : state.dualRightApp;
-          state.qbOpen=false;renderWorkspace();send('launch',state.mainAppId);
+          const chosen = el.dataset.side === 'left' ? state.dualLeftApp : state.dualRightApp;
+          state.qbOpen=false;renderWorkspace();send('launch',chosen);
         } else if (act === 'qb-set-slot') {
           const side = el.dataset.side, id = el.dataset.id;
           if ((side === 'left' && id === state.dualRightApp) || (side === 'right' && id === state.dualLeftApp)) {
