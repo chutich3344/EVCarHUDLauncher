@@ -10,19 +10,19 @@ import android.view.Surface;
 import androidx.car.app.SurfaceContainer;
 import androidx.car.app.navigation.model.NavigationTemplate;
 import androidx.car.app.testing.TestCarContext;
-import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class CarDeckTest {
-    private final TestCarContext car = TestCarContext.createCarContext(ApplicationProvider.getApplicationContext());
+    private final TestCarContext car = TestCarContext.createCarContext(RuntimeEnvironment.getApplication());
 
     /** Cả vòng đời khi chưa có Shizuku: hiện ô, chạm, kéo, đổi bên, mất hình rồi có lại, đóng. */
     @Test public void deckLivesThroughACarSession() {
