@@ -40,13 +40,13 @@ final class CarDeck implements SurfaceCallback, PaneHost.Watcher {
     CarDeck(CarContext car) {
         this.car = car;
         host = PaneHost.get(car);
-        api = car.getCarAppApiLevel();
     }
 
     @Override public void onSurfaceAvailable(@NonNull SurfaceContainer c) {
         Surface s = c.getSurface();
         if (s == null || c.getWidth() <= 0 || c.getHeight() <= 0) return;
         carW = c.getWidth(); carH = c.getHeight(); carDpi = Math.max(80, c.getDpi());
+        try { api = car.getCarAppApiLevel(); } catch (IllegalStateException e) { api = 0; }
         if (display != null) { display.resize(carW, carH, carDpi); display.setSurface(s); return; }
         display = car.getSystemService(DisplayManager.class).createVirtualDisplay("EVLauncher Auto", carW, carH, carDpi, s,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION);
