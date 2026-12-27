@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 jobs:
   box:
     runs-on: ubuntu-24.04
@@ -52,7 +51,8 @@ jobs:
           path: "*.png"
   android:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    needs: box
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Prepare Android 14 test device
@@ -69,15 +69,9 @@ jobs:
           adb shell input keyevent 82
           adb shell wm density 160
           adb shell wm size 960x540
-      - name: Get this run's APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for i in {1..45}; do
-            if gh run download "$GITHUB_RUN_ID" -n EVLauncher-3.4-box; then break; fi
-            sleep 4
-          done
-          test -s EVLauncher-3.4-box.apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: EVLauncher-3.4-box
       - name: Install, open and test real dashboard
         run: |
           adb install -t EVLauncher-3.4-box.apk
