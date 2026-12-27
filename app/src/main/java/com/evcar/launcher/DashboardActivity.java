@@ -22,10 +22,14 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
     private BubblePrefs prefs;
     private BoxPlayer player;
     private SharedPreferences cache;
-    private boolean ready, visible, requestRetry;
+    private boolean ready, visible;
     private String source, cpu="—", ram="—";
     private long lastInfo;
-    private Intent pending;
+    private final SplitCoordinator split=new SplitCoordinator(this);
+    private QuickWake wake;
+    boolean started(){return visible&&!isFinishing()&&!isDestroyed();}
+    boolean splitting(){return split.busy();}
+    void splitUi(String mode,String id){js("window.splitMode && splitMode("+JSONObject.quote(mode)+","+JSONObject.quote(id)+")");}
     private final Map<String,ComponentName> apps=new HashMap<>();
     private final Map<String,WebView> pages=new LinkedHashMap<>();
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -34,9 +38,6 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
         if(!visible)return;
         refresh(); main.postDelayed(this,800);
     }};
-    private final Runnable timeout=()->{
-        if(pending!=null){ pending=null; toast("Box chưa mở được cặp. Dùng Chia đôi trong Đa nhiệm của box."); }
-    };
     void toast(String text){ Toast.makeText(this,text,Toast.LENGTH_SHORT).show(); }
     void js(String code){ if(ready && !isDestroyed())ui.evaluateJavascript(code,null); }
     private void immersive(){
@@ -50,7 +51,7 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
         frame=new FrameLayout(this); setContentView(frame);
         cache=getSharedPreferences("dashboard",MODE_PRIVATE);
         prefs=new BubblePrefs(this);
-        drive=Drive.get(this);
+        drive=Drive.get(this);wake=new QuickWake(this,drive);
         player=new BoxPlayer(this);
         ui=new WebView(this);
         frame.addView(ui,new FrameLayout.LayoutParams(-1,-1));
@@ -70,28 +71,29 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
         ui.addJavascriptInterface(new Bridge(),"Box");
         ui.loadUrl(LOCAL);
     }
-    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);js("window.goHome && goHome()");}
+    @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);wake.cancel();split.reset();js("window.goHome && goHome()");}
     @Override protected void onStart(){
         super.onStart();visible=true;BubbleService.hide(this);
         choose(cache.getString("source","auto"));
         drive.watch(this);drive.listen();
-        if(requestRetry){requestRetry=false;drive.retryWaze();}
+        split.returned();
         if(ready)listApps();
         tick.run();
     }
-    @Override protected void onResume(){super.onResume();immersive();ui.onResume();for(WebView w:pages.values())if(w.isShown())w.onResume();if(requestRetry){requestRetry=false;drive.retryWaze();}js("window.reflow && reflow()");}
+    @Override protected void onResume(){super.onResume();immersive();ui.onResume();for(WebView w:pages.values())if(w.isShown())w.onResume();wake.resumed();js("window.reflow && reflow()");}
     @Override protected void onStop(){
         visible=false;main.removeCallbacks(tick);drive.unwatch(this);ui.onPause();
         for(WebView w:pages.values()) w.onPause();
         player.background();super.onStop();
     }
     @Override protected void onDestroy(){
-        main.removeCallbacksAndMessages(null);player.close();frame.removeAllViews();
+        wake.cancel();split.reset();main.removeCallbacksAndMessages(null);player.close();frame.removeAllViews();
         for(WebView w:pages.values())w.destroy();
         pages.clear();ui.removeJavascriptInterface("Box");ui.destroy();super.onDestroy();
     }
     @Override public void onBackPressed(){
         for(WebView w:pages.values())if(w.isShown() && w.hasFocus() && w.canGoBack()){w.goBack();return;}
+        if(split.busy()){split.reset();return;}
         if(!ready){super.onBackPressed();return;}
         ui.evaluateJavascript("window.goBack && goBack()",v->{if(!"true".equals(v))moveTaskToBack(true);});
     }
@@ -105,6 +107,7 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
     }
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==QuickWake.ACCESS)wake.result();
         if(request==82 && result==RESULT_OK && data!=null)player.files(data);
     }
     private void listApps(){
@@ -115,10 +118,12 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
                 Intent i=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
                 for(ResolveInfo r:pm.queryIntentActivities(i,0)){
                     ActivityInfo a=r.activityInfo;
-                    if(!a.exported||getPackageName().equals(a.packageName))continue;
+                    if(a==null||!a.exported||getPackageName().equals(a.packageName))continue;
                     ComponentName n=new ComponentName(a.packageName,a.name);
                     String id=n.flattenToString();
-                    names.put(id,n); list.put(new JSONObject().put("id",id).put("name",String.valueOf(r.loadLabel(pm))));
+                    String label=a.packageName;
+                    try { label=String.valueOf(r.loadLabel(pm)); } catch(RuntimeException ignored){}
+                    names.put(id,n); list.put(new JSONObject().put("id",id).put("name",label));
                 }
             }catch(Exception ignored){}
             main.post(()->{if(isDestroyed())return;apps.clear();apps.putAll(names);js("window.catalog && catalog("+list+")");});
@@ -143,28 +148,17 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
         return c==null?null:Intent.makeMainActivity(c);
     }
     private void launch(String id,String other){
-        Intent first=app(id),second=app(other);
-        if(first==null||!other.isEmpty()&&second==null){toast("Chọn lại ứng dụng đã cài trên box");return;}
-        if(!other.isEmpty()){
-            if(id.equals(other)){toast("Cần chọn hai ứng dụng khác nhau");return;}
-            if(Build.VERSION.SDK_INT<32&&!isInMultiWindowMode()){toast("Mở chia đôi từ Đa nhiệm của box trước");return;}
-            pending=first;main.removeCallbacks(timeout);main.postDelayed(timeout,3500);
-            second.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
-            BubbleService.show(this,other);start(second);
-            if(isInMultiWindowMode())main.postDelayed(this::completePair,450);
-        }else{
-            BubbleService.show(this,id);start(first.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        }
+        wake.cancel();
+        Intent first=app(id);
+        if(first==null){toast("Chọn lại ứng dụng trên box");listApps();return;}
+        if(!other.isEmpty()){split.begin(first,app(other),false);return;}
+        split.reset(); BubbleService.show(this,id);start(first.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
-    @Override public void onMultiWindowModeChanged(boolean split,Configuration conf){
-        super.onMultiWindowModeChanged(split,conf);
-        if(split && pending!=null)main.postDelayed(this::completePair,350);
+    @Override public void onMultiWindowModeChanged(boolean value,Configuration c){
+        super.onMultiWindowModeChanged(value,c);split.changed();
     }
-    private void completePair(){
-        if(pending==null||!visible||!isInMultiWindowMode())return;
-        Intent i=pending;pending=null;
-        // Replace the dashboard side only after Android confirms split mode.
-        start(i.setFlags(0));
+    @Override public void onConfigurationChanged(Configuration c){
+        super.onConfigurationChanged(c);split.changed();
     }
     private void command(String k,String a,String b){
         if(isDestroyed())return;
@@ -172,7 +166,13 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
             case "launch":launch(a,b);break;
             case "classic":start(new Intent(this,MainActivity.class));break;
             case "source":cache.edit().putString("source",a).apply();choose(a);break;
-            case "waze":requestRetry=true;start(WazeLink.access(this));break;
+            case "waze":
+                if(!prefs.using(BubblePrefs.WAZE)){cache.edit().putString("source","waze").apply();choose("waze");}
+                wake.request();break;
+            case "widgets":wake.cancel();split.begin(app(a),null,true);break;
+            case "retry":split.retry();break;
+            case "panelBack":split.reset();break;
+            case "replace":wake.cancel();split.reset();split.begin(app(a),null,true);break;
             case "gps":
                 if(Drive.allowed(this))start(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
                 else if(cache.getBoolean("asked",false)&&!shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION))

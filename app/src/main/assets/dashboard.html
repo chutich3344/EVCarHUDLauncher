@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"/>
-  <title>EVLauncher (LANE) — Car UI Dashboard v3.4</title>
+  <title>EVLauncher (LANE) — Car UI Dashboard v3.8</title>
   <style>
     /* =====================================================================
        1. RESET & VINFAST GLASSMORPHISM DESIGN TOKENS
@@ -1173,7 +1173,27 @@ button,select{font:inherit;color:inherit}
 .box-800 .status-bar{gap:4px}.box-800 .status-left,.box-800 .status-right{gap:4px}
 .box-800 .set-cat-btn{font-size:11px;padding:10px}
 #pair{background:var(--accent);color:var(--accent-fg)}
-  </style>
+#strip {display:none}
+body.side .menu-rail-wrap,body.side .status-bar{display:none}
+body.side .screen-main{padding:7px;gap:6px}
+body.side #strip{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:38px}
+#strip button{padding:8px 12px;font-weight:800}
+#strip strong{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+#strip .chip-btn{flex-shrink:0}
+body.side .right-widgets-col{width:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:7px}
+body.side .widget-card, body.side .lunar-block-card{width:100%;height:100%;min-height:0;overflow:auto}
+body.side #workspace{flex:1;min-height:0}
+body.side .chip-btn,body.side .widget-swap-btn{min-height:32px}
+body.side .widget-swap-btn{width:38px}
+body.side .native-card{width:100%;padding:20px;line-height:1.5}
+body.side .app-picker-modal{width:96%;max-height:94%}
+body.side .box-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#pair{font-size:13px;padding:9px 15px}
+#pair[hidden]{display:none}
+.native-cta{padding:14px 22px!important;font-size:15px;border-radius:14px;background:var(--accent);color:var(--accent-fg);font-weight:850;border:none}
+.native-card strong{overflow-wrap:anywhere}
+.native-card button{min-height:38px}
+</style>
 </head>
 <body>
   <!-- OUTER SIMULATOR CONTROL BAR -->
@@ -1230,6 +1250,7 @@ button,select{font:inherit;color:inherit}
             <span class="glass-pill tabular" id="liveClock">--:--</span>
           </div>
         </header>
+        <div id="strip"><button class="chip-btn" data-action="panelBack">‹ EV</button><strong id="panelName"></strong><button id="changeSide" class="chip-btn active" data-action="open-app-picker" data-target="side">Đổi app</button></div>
         <main class="workspace" id="workspace"></main>
       </div>
       <!-- FULL BOX APP PICKER MODAL (16 APPS + COMPATIBILITY CHECK) -->
@@ -1425,8 +1446,24 @@ button,select{font:inherit;color:inherit}
         const s=JSON.stringify(views);if(s!==lastRect){Box.panes(s);lastRect=s;}
       }
       function layout(){if(!pendingFrame)pendingFrame=requestAnimationFrame(bounds);}
+      let panel='',panelId='';
+      window.splitMode=function(mode,id){
+        panel=mode;panelId=id;
+        state.modePopupOpen=state.appPickerOpen=state.dockPopupOpen=state.qbOpen=false;
+        document.body.classList.toggle('side',!!panel);
+        if(mode==='widgets')state.view='home';
+        fit();renderWorkspace();
+      };
+      function sideView(){
+        const a=getBoxApp(panelId);
+        elem('panelName').innerHTML=panel==='widgets'?a.name:'Dual Native';
+        elem('changeSide').hidden=panel!=='widgets';
+        if(panel==='widgets')return '<div class="right-widgets-col">'+renderWidgetSlot('top',state.topWidget)+renderWidgetSlot('bottom',state.bottomWidget)+'</div>';
+        return '<div class="g-card native-card"><strong>'+a.name+'</strong>'+(panel==='opening'?'Đang chia màn hình…':'<button class="native-cta" data-action="retry">Mở lại bên này</button><span>Chạm ‹ EV để chọn cặp khác.</span>')+'</div>';
+      }
       function fit(){
         let z=Math.min(innerWidth/800,innerHeight/480,Math.max(innerWidth/1240,innerHeight/565));
+        if(panel)z=Math.min(innerWidth/350,innerHeight/490,Math.max(innerWidth/465,innerHeight/610));
         z=Math.max(.25,z);
         const bezel=elem('carBezel');
         bezel.style.width=(innerWidth/z)+'px';bezel.style.height=(innerHeight/z)+'px';
@@ -1453,7 +1490,7 @@ button,select{font:inherit;color:inherit}
         if(!BOX_APPS.some(a=>a.id===state.mainAppId))state.mainAppId='webgm';
         state.dualLeftApp=pick(state.dualLeftApp,/vietmap|waze|google.android.apps.maps/i);
         state.dualRightApp=pick(state.dualRightApp,/youtube/i,state.dualLeftApp);
-        if(['dual-native','home'].includes(state.view)||state.appPickerOpen)renderWorkspace();
+        if(['dual-native','home'].includes(state.view)||state.appPickerOpen||panel)renderWorkspace();
       };
       function getScenarioData(){
         const d=box,source=d.src,limit=d.limit>0?d.limit:'—',speed=d.speed>=0?d.speed:'—';
@@ -1483,7 +1520,7 @@ button,select{font:inherit;color:inherit}
       }
       function line(k,label){return '<button class="chip-btn" data-action="device" data-key="'+k+'">'+label+'</button>';}
       function controls(){
-        return '<div class="set-row" style="flex-wrap:wrap">'+line('gps','Vị trí GPS')+line('waze','Kết nối Waze Mod')+line('overlay','Quyền hiện nổi')+line('android','Android')+line('home','Chọn launcher')+line('classic','EVLauncher V40 · Nâng cao')+'</div><div class="set-row"><div id="dataStatus">'+status()+'</div></div>';
+        return '<div class="set-row" style="flex-wrap:wrap">'+line('gps','Vị trí GPS')+line('waze','Waze Mod · mở 3 giây')+line('overlay','Quyền hiện nổi')+line('android','Android')+line('home','Chọn launcher')+line('classic','EVLauncher V40 · Nâng cao')+'</div><div class="set-row"><div id="dataStatus">'+status()+'</div></div>';
       }
       function updateWidgets(){
         const col=document.querySelector('.right-widgets-col');if(!col)return;
@@ -1499,7 +1536,7 @@ button,select{font:inherit;color:inherit}
         if(elem('dataStatus'))elem('dataStatus').textContent=status();
         if(elem('bubbleStatus'))elem('bubbleStatus').textContent=(box.overlay?'Đã có quyền':'Chưa có quyền')+' · Bóng '+(box.bubbles?'bật':'tắt')+' · Tự ẩn khi trùng '+(box.auto?'bật':'tắt');
         statusPage();
-        if(state.view==='home')updateWidgets();
+        if(state.view==='home'||panel==='widgets')updateWidgets();
         if(state.view==='music'){
           let m=box.media,last=old.media;
           if(['index','title','mode','playing','len','vol','tracks'].some(k=>String(m[k])!==String(last[k])))renderWorkspace();
@@ -1808,7 +1845,10 @@ button,select{font:inherit;color:inherit}
         if(state.view!=='dual-native'&&WEB_APPS.some(a=>a.id===id))return '<div class="web-slot" data-page="'+id+'">Đang mở trang…</div>';
         const app=natives.find(a=>a.id===id);
         if(!app)return '<div class="native-card">Chọn ứng dụng bằng nút Đổi App ở trên</div>';
-        return '<div class="native-card"><div class="tile-icon" style="width:70px;height:70px;font-size:25px;background:'+app.color+'">'+app.short+'</div><strong>'+app.name+'</strong><button class="chip-btn active" data-action="launch" data-id="'+id+'">Mở toàn màn hình ↗</button><div style="color:var(--card-sub)">'+(state.view==='home'?'Cho phép hiện nổi để xem bóng tốc độ trên ứng dụng.':'Chọn Mở cặp để yêu cầu Android chia màn hình.<br>Tỷ lệ thực tế do box điều khiển.')+'</div></div>';
+        const home=state.view==='home';
+        return '<div class="native-card"><div class="tile-icon" style="width:64px;height:64px;font-size:23px;background:'+app.color+'">'+app.short+'</div><strong>'+app.name+'</strong>'+
+          (home?'<button class="native-cta" data-action="widgets" data-id="'+id+'">Mở cạnh widget</button>':'<button class="native-cta" data-action="pair">Mở cả hai app</button>')+
+          '<button class="chip-btn" data-action="launch" data-id="'+id+'">Mở riêng ↗</button></div>';
       }
       function renderWidgetSlot(slotName, widgetType) {
         if (widgetType === 'traffic-alert') return renderTrafficAlertWidget(slotName);
@@ -1870,7 +1910,7 @@ button,select{font:inherit;color:inherit}
           '<div class="g-card widget-card">' +
             '<div class="widget-head"><span style="font-size:11px;font-weight:800;color:var(--accent);">NHIỆT ĐỘ BOX</span><button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '">⇄</button></div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="tabular" style="font-size:34px;font-weight:900;color:#F59E0B;">' + box.cpu + '°C</div><div style="font-size:11px;color:var(--card-sub);font-weight:700;">CPU Thermal Zone</div></div><div style="text-align:right;"><div class="tabular" style="font-size:18px;font-weight:900;color:#10B981;">'+box.ram+'</div><div style="font-size:10.5px;color:var(--card-sub);font-weight:700;">RAM đã dùng</div></div></div>' +
-            '<div style="font-size:10px;color:var(--card-sub);font-weight:700;">Android '+esc(box.os)+' · EVLauncher 3.4</div>' +
+            '<div style="font-size:10px;color:var(--card-sub);font-weight:700;">Android '+esc(box.os)+' · EVLauncher 3.8</div>' +
           '</div>'
         );
       }
@@ -2176,7 +2216,7 @@ button,select{font:inherit;color:inherit}
         layout();const bd = document.getElementById('appPickerBackdrop');
         bd.classList.toggle('open', state.appPickerOpen);
         if (!state.appPickerOpen) return;
-        const titles = { home: 'Chọn App Màn Chính (Home)', 'dual-left': 'Đổi App Khung Trái', 'dual-right': 'Đổi App Khung Phải' };
+        const titles = { side:'Đổi ứng dụng cạnh widget',home: 'Chọn App Màn Chính (Home)', 'dual-left': 'Đổi App Khung Trái', 'dual-right': 'Đổi App Khung Phải' };
         document.getElementById('pickerTitle').textContent = titles[state.pickerTarget] || 'Chọn Ứng Dụng';
         document.querySelectorAll('#pickerFilterBar .chip-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.filter === state.pickerFilter); });
         const warn = document.getElementById('compatWarningBanner');
@@ -2193,7 +2233,8 @@ button,select{font:inherit;color:inherit}
       function renderWorkspace() {
         const ws = document.getElementById('workspace');
         const prior=ws.querySelector('.settings-detail'), scroll=prior&&prior.dataset.cat===state.settingsCat?prior.scrollTop:0;
-        if (state.view === 'home') ws.innerHTML = renderHome();
+        if(panel)ws.innerHTML=sideView();
+        else if (state.view === 'home') ws.innerHTML = renderHome();
         else if (state.view === 'lunar') ws.innerHTML = renderLunarPage();
         else if (state.view === 'weather') ws.innerHTML = renderWeatherPage();
         else if (state.view === 'music') ws.innerHTML = renderMusicPage();
@@ -2208,7 +2249,7 @@ button,select{font:inherit;color:inherit}
         renderAppPickerModal();
         bindSplitDrag();
         bindQuickBallDrag();
-        elem('pair').hidden=state.view!=='dual-native';
+        elem('pair').hidden=state.view!=='dual-native'||!!panel;
         save();layout();
       }
       function bindSplitDrag() {
@@ -2333,7 +2374,13 @@ button,select{font:inherit;color:inherit}
         const el = e.target.closest('[data-action]');
         if (!el) return;
         const act = el.dataset.action;
-        if(act==='device'){send(el.dataset.key);return;}
+        if(act==='device'){
+          if(el.dataset.key==='waze' && !['waze','auto'].includes(state.dataSourceMode)){state.dataSourceMode='waze';save();renderWorkspace();}
+          send(el.dataset.key);return;
+        }
+        if(act==='panelBack'){send('panelBack');return;}
+        if(act==='retry'||act==='widgets'){send(act,el.dataset.id||'');return;}
+        if(panel==='widgets'&&['open-alert-settings','pick-view'].includes(act)){send('panelBack');}
         if(act==='pair'){if(state.dualLeftApp&&state.dualRightApp)send('launch',state.dualLeftApp,state.dualRightApp);else showToast('Chọn đủ hai ứng dụng');return;}
         if(['launch','goBack','refresh'].includes(act)){send(act,el.dataset.id);return;}
         if (act === 'cycle-widget') {
@@ -2379,7 +2426,12 @@ button,select{font:inherit;color:inherit}
             if (app.id === state.dualLeftApp) { const t = state.dualLeftApp; state.dualLeftApp = state.dualRightApp; state.dualRightApp = t; showToast('⇄ Tự động đảo 2 bên để không trùng!'); }
             else { state.dualRightApp = app.id; showToast('✓ Khung Phải → ' + app.name); }
           } else {
-            state.mainAppId = app.id; showToast('✓ Đã chọn ' + app.name + ' cho Màn chính');
+            state.mainAppId = app.id;
+            if(app.type==='native'){
+              const replace=state.pickerTarget==='side';
+              state.appPickerOpen=false;state.view='home';save();renderWorkspace();
+              send(replace?'replace':'widgets',app.id);return;
+            }
           }
           state.appPickerOpen = false; state.compatWarning = ''; renderWorkspace();
         } else if (act === 'swap-dual') {

@@ -1,7 +1,7 @@
-name: Dashboard 3.4 Android box
+name: Dashboard 3.8 Android box
 on:
   push:
-    branches: [test/dashboard-v3.4-box]
+    branches: [test/dashboard-v3.8-box]
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,20 +22,20 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify signature, launcher, package and dashboard
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk EVLauncher-3.4-box.apk
-          apk=EVLauncher-3.4-box.apk
+          cp app/build/outputs/apk/debug/app-debug.apk EVLauncher-3.8-box.apk
+          apk=EVLauncher-3.8-box.apk
           BT="$ANDROID_HOME/build-tools/34.0.0"
           "$BT/apksigner" verify --verbose --print-certs "$apk"
           "$BT/aapt" dump badging "$apk" > /tmp/report
           grep -E '^(package:|launchable-activity:|sdkVersion:|targetSdkVersion:)' /tmp/report
-          grep "package: name='com.evcar.launcher.dashboard34'" /tmp/report
+          grep "package: name='com.evcar.launcher.dashboard38'" /tmp/report
           grep "launchable-activity: name='com.evcar.launcher.DashboardActivity'" /tmp/report
           unzip -p "$apk" assets/dashboard.html | cmp app/src/main/assets/dashboard.html -
           sha256sum "$apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: EVLauncher-3.4-box
-          path: EVLauncher-3.4-box.apk
+          name: EVLauncher-3.8-box
+          path: EVLauncher-3.8-box.apk
           if-no-files-found: error
   screen:
     runs-on: ubuntu-24.04
@@ -81,36 +81,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           for i in {1..36}; do
-            if gh run download "$GITHUB_RUN_ID" --name EVLauncher-3.4-box; then exit 0; fi
+            if gh run download "$GITHUB_RUN_ID" --name EVLauncher-3.8-box; then exit 0; fi
             sleep 5
           done
           exit 1
-      - name: Install, open and test real dashboard
-        run: |
-          adb install -t EVLauncher-3.4-box.apk
-          adb logcat -c
-          adb shell am start -W -n com.evcar.launcher.dashboard34/com.evcar.launcher.DashboardActivity
-          sleep 28
-          adb exec-out screencap -p > android-home.png
-          adb shell pidof com.evcar.launcher.dashboard34
-          adb shell uiautomator dump /sdcard/hierarchy.xml
-          adb pull /sdcard/hierarchy.xml .
-          adb shell input tap 42 162
-          sleep 2
-          adb exec-out screencap -p > android-menu.png
-          adb shell input tap 202 338
-          sleep 22
-          adb exec-out screencap -p > android-dual.png
-          adb shell pidof com.evcar.launcher.dashboard34
-          adb logcat -d -s AndroidRuntime:E chromium:E Dashboard:W BoxPage:I | tail -n 35
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          nodes=ET.parse('hierarchy.xml').findall('.//node')
-          print([(n.get('class'),n.get('text','')[:60]) for n in nodes[:28]])
-          assert sum(n.get('class')=='android.webkit.WebView' for n in nodes)>=2
-          PY
+      - name: Test permission return, widgets and two native apps
+        run: bash tools/SmokeNative.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Android-14-check
-          path: "android-*.png"
+          path: |
+            android-*.png
+            dual.txt
+            widgets.txt

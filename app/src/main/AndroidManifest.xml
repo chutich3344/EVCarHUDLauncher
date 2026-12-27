@@ -67,6 +67,9 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <activity android:name=".SplitCoordinator$Side" android:exported="false"
+            android:taskAffinity="com.evcar.launcher.dashboard38.right" android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"/>
         <activity android:name=".MainActivity" android:exported="false" android:resizeableActivity="true" android:configChanges="screenSize|screenLayout|orientation|smallestScreenSize" />
         <!-- Nút giọng nói của box: chọn EVLauncher khi box hỏi mở bằng app nào. -->
         <activity-alias android:name=".VoiceKey" android:targetActivity=".MainActivity" android:exported="true" android:label="@string/voice_key">
@@ -83,7 +86,7 @@
         <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.evcar.launcher.dashboard34.shizuku"
+            android:authorities="com.evcar.launcher.dashboard38.shizuku"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"
