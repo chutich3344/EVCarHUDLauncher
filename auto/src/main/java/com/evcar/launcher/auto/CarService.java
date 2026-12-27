@@ -43,18 +43,22 @@ public final class CarService extends CarAppService {
         }
 
         @NonNull @Override public Template onGetTemplate() {
-            ActionStrip top = new ActionStrip.Builder()
-                    .addAction(button(R.drawable.back, new OnClickListener() { @Override public void onClick() { deck.back(); } }))
-                    .addAction(button(R.drawable.swap, new OnClickListener() { @Override public void onClick() { deck.swap(); } }))
-                    .addAction(button(R.drawable.ratio, new OnClickListener() { @Override public void onClick() { deck.ratio(); } }))
-                    .build();
-            // Không có nút PAN thì Android Auto không báo kéo và chụm.
-            return new NavigationTemplate.Builder().setActionStrip(top)
-                    .setMapActionStrip(new ActionStrip.Builder().addAction(Action.PAN).build()).build();
+            return new NavigationTemplate.Builder().setActionStrip(top(getCarContext(), deck)).setMapActionStrip(map()).build();
         }
+    }
 
-        private Action button(int icon, OnClickListener go) {
-            return new Action.Builder().setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), icon)).build()).setOnClickListener(go).build();
-        }
+    static ActionStrip top(CarContext c, final CarDeck deck) {
+        return new ActionStrip.Builder()
+                .addAction(button(c, R.drawable.back, new OnClickListener() { @Override public void onClick() { deck.back(); } }))
+                .addAction(button(c, R.drawable.swap, new OnClickListener() { @Override public void onClick() { deck.swap(); } }))
+                .addAction(button(c, R.drawable.ratio, new OnClickListener() { @Override public void onClick() { deck.ratio(); } }))
+                .build();
+    }
+
+    /** Không có nút PAN thì Android Auto không báo kéo và chụm. */
+    static ActionStrip map() { return new ActionStrip.Builder().addAction(Action.PAN).build(); }
+
+    private static Action button(CarContext c, int icon, OnClickListener go) {
+        return new Action.Builder().setIcon(new CarIcon.Builder(IconCompat.createWithResource(c, icon)).build()).setOnClickListener(go).build();
     }
 }
