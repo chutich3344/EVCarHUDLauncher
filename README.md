@@ -1,4 +1,4 @@
-# EVLauncher 0.6.37
+# EVLauncher 0.6.41
 Launcher nhiều khung cho Android box trên xe. Mỗi khung trống hoặc chứa YouTube (web). App thường, không cần root, Android 9 trở lên.
 
 - Android Studio: mở thư mục này (phần Gradle chưa được chạy thử).

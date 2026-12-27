@@ -89,6 +89,9 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         java.util.Locale.setDefault(new java.util.Locale("vi", "VN"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         s = new Store(this);
+        widgets = new WidgetShelf(this, state, s.app, new WidgetShelf.Commit() {
+            @Override public boolean put(int slot, String id) { place(panes[slot], Dash.item(MainActivity.this, id)); return true; }
+        });
         root = new FrameLayout(this) {
             @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
                 super.onSizeChanged(w, h, oldW, oldH);
@@ -240,7 +243,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         s.save();
     }
 
-    private void forget(int slot) { s.youtube[slot] = false; s.url[slot] = null; s.app[slot] = null; }
+    private void forget(int slot) { widgets.release(s.app[slot]); s.youtube[slot] = false; s.url[slot] = null; s.app[slot] = null; }
 
     private static final String YOUTUBE = "youtube";
 
@@ -284,6 +287,42 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         else Toast.makeText(this, getString(R.string.taken, getString(R.string.maps_name), used + 1), Toast.LENGTH_SHORT).show();
     }
 
+    private WidgetShelf widgets;
+    /** Mục "Widget" trong bảng chọn ứng dụng, không phải nội dung của ô. */
+    private static final String WIDGETS = "widgets";
+
+    @Override public View buildWidget(final PaneView pane, String id, Theme theme) {
+        if (WidgetShelf.external(id)) return widgets.view(id, theme, new Runnable() { @Override public void run() { showWidgets(pane); } });
+        return Dash.build(this, id, theme, new MediaControls.Local() { @Override public boolean send(String key) { return tellPlayer(key); } },
+                new Runnable() { @Override public void run() { askPlace(); } });
+    }
+
+    private void showWidgets(final PaneView pane) {
+        int at = 0;
+        for (int i = 0; i < 3; i++) if (s.order[i] == pane.slot) at = i;
+        enter("widgets");
+        WidgetPicker picker = new WidgetPicker(this, t, at + 1, new WidgetPicker.Actions() {
+            @Override public void close() { hideOverlay(); }
+            @Override public void apps() { onPick(pane); }
+            @Override public void clear() { hideOverlay(); pane.closeContent(); forget(pane.slot); s.save(); }
+            @Override public void choose(Apps.Item item) {
+                int used = placeOf(item.id, pane);
+                if (used >= 0) { Toast.makeText(MainActivity.this, getString(R.string.taken, item.label, used + 1), Toast.LENGTH_SHORT).show(); return; }
+                place(pane, item);
+                if (Dash.SPEED.equals(item.id) && !Drive.allowed(MainActivity.this)) askPlace();
+            }
+            @Override public void bind(android.appwidget.AppWidgetProviderInfo info) { hideOverlay(); widgets.begin(pane.slot, info); }
+        });
+        FrameLayout dim = new FrameLayout(this);
+        dim.setBackgroundColor(0x99000000);
+        click(dim, new Runnable() { @Override public void run() { hideOverlay(); } });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1);
+        lp.setMargins(dp(20) + column.getPaddingLeft(), dp(16) + column.getPaddingTop(),
+                dp(20) + column.getPaddingRight(), dp(16) + column.getPaddingBottom());
+        dim.addView(picker, lp);
+        setOverlay(dim, new FrameLayout.LayoutParams(-1, -1));
+    }
+
     @Override public void onPick(final PaneView pane) {
         int at = 0;
         for (int i = 0; i < 3; i++) if (s.order[i] == pane.slot) at = i;
@@ -309,6 +348,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
                 items.add(0, new Apps.Item(YOUTUBE, getString(R.string.youtube_web), getDrawable(R.drawable.ic_play)));
                 items.add(1, Apps.maps(MainActivity.this));
                 items.add(2, Apps.lane(MainActivity.this));
+                items.add(3, new Apps.Item(WIDGETS, getString(R.string.widgets), getDrawable(R.drawable.ic_widget)));
                 runOnUiThread(new Runnable() { @Override public void run() {
                     if (!box.isAttachedToWindow()) return;
                     box.removeView(wait);
@@ -350,10 +390,10 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
                 int used = placeOf(item.id, pane);
                 ImageView icon = (ImageView) cell.getChildAt(0);
                 icon.setImageDrawable(item.icon);
-                if (YOUTUBE.equals(item.id) || Apps.own(item.id)) icon.setColorFilter(t.accent); else icon.clearColorFilter();
+                if (YOUTUBE.equals(item.id) || WIDGETS.equals(item.id) || Apps.own(item.id)) icon.setColorFilter(t.accent); else icon.clearColorFilter();
                 ((TextView) cell.getChildAt(1)).setText(item.label);
                 ((TextView) cell.getChildAt(2)).setText(used >= 0 ? getString(R.string.in_pane, used + 1)
-                        : YOUTUBE.equals(item.id) || Apps.MAPS.equals(item.id) ? getString(R.string.web_note) : Apps.LANE.equals(item.id) ? getString(R.string.lane_note)
+                        : YOUTUBE.equals(item.id) || Apps.MAPS.equals(item.id) ? getString(R.string.web_note) : Apps.LANE.equals(item.id) ? getString(R.string.lane_note) : WIDGETS.equals(item.id) ? getString(R.string.widgets_note)
                         : item.id.startsWith("com.google.android.youtube/") ? getString(R.string.app_note) : "");
                 icon.setAlpha(used < 0 ? 1f : 0.35f);
                 cell.getChildAt(1).setAlpha(used < 0 ? 1f : 0.5f);
@@ -363,6 +403,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         g.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override public void onItemClick(AdapterView<?> v, View cell, int i, long id) {
                 Apps.Item item = items.get(i);
+                if (WIDGETS.equals(item.id)) { showWidgets(pane); return; }
                 int used = placeOf(item.id, pane);
                 if (used < 0) place(pane, item);
                 else Toast.makeText(MainActivity.this, getString(R.string.taken, item.label, used + 1), Toast.LENGTH_SHORT).show();
@@ -722,6 +763,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
 
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (widgets != null && widgets.result(code, result)) return;
         if (code == ASK_WAZE) { Drive.get(this).retryWaze(); return; }
         if (code != ASK_VOICE) return;
         if (result == RESULT_CANCELED) { byWheel = false; return; }
@@ -1136,8 +1178,8 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         slide(box, R.string.size_speed, BubblePrefs.SIZE_SPEED, draw);
         slide(box, R.string.size_rest, BubblePrefs.SIZE_REST, draw);
         link(box, R.string.size_reset, new Runnable() { @Override public void run() {
-            bubblePrefs.size(BubblePrefs.SIZE_SPEED, 100);
-            bubblePrefs.size(BubblePrefs.SIZE_REST, 100);
+            bubblePrefs.size(BubblePrefs.SIZE_SPEED, BubblePrefs.NORMAL);
+            bubblePrefs.size(BubblePrefs.SIZE_REST, BubblePrefs.NORMAL);
             bubbles.bubbles.sync();
             showSizes();
         } });
@@ -1550,6 +1592,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
     @Override protected void onStart() {
         super.onStart();
         started = true;
+        widgets.start();
         BubbleService.hide(this);
         root.removeCallbacks(wake);
         root.postDelayed(wake, WazeWake.WAIT);
@@ -1593,7 +1636,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         showPanel(box, 560);
     }
 
-    @Override protected void onStop() { root.removeCallbacks(wake); started = false; runBubbles(); super.onStop(); }
+    @Override protected void onStop() { widgets.stop(); root.removeCallbacks(wake); started = false; runBubbles(); super.onStop(); }
     @Override protected void onResume() {
         super.onResume();
         front = true;
@@ -1688,7 +1731,9 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         }
         return mine && mediaKeys.key(e) || super.dispatchKeyEvent(e);
     }
+    @Override protected void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); if (widgets != null) widgets.save(state); }
     @Override protected void onDestroy() {
+        if (widgets != null) widgets.close(isFinishing());
         if (host != null) { host.unwatch(this); for (PaneView p : panes) p.closeContent(); }
         if (mediaKeys != null) { mediaKeys.release(); mediaKeys = null; }
         super.onDestroy();

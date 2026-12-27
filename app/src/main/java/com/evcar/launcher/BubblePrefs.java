@@ -12,7 +12,7 @@ final class BubblePrefs {
     static final String SIGNS = "from_signs", GUARD = "from_guard";
     /** Cỡ bong bóng theo phần trăm. */
     static final String SIZE_SPEED = "size_speed", SIZE_REST = "size_rest";
-    static final int SMALLEST = 50, LARGEST = 140;
+    static final int SMALLEST = 50, LARGEST = 140, NORMAL = 50;
     private final SharedPreferences p;
 
     BubblePrefs(Context c) { p = c.getSharedPreferences("bubbles", Context.MODE_PRIVATE); }
@@ -40,7 +40,7 @@ final class BubblePrefs {
     boolean mapsBack() { return p.getBoolean("maps_back", false); }
     void mapsBack(boolean on) { p.edit().putBoolean("maps_back", on).apply(); }
 
-    int size(String key) { return Math.max(SMALLEST, Math.min(LARGEST, p.getInt(key, 100))); }
+    int size(String key) { return Math.max(SMALLEST, Math.min(LARGEST, p.getInt(key, NORMAL))); }
     void size(String key, int v) { p.edit().putInt(key, v).apply(); }
 
     /** Tỉ lệ phóng của một bong bóng. Màn thấp thì bong bóng tốc độ không vượt quá nửa màn. */

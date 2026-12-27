@@ -33,6 +33,7 @@ final class PaneView extends FrameLayout {
     interface Host {
         void onPaneTouched(PaneView pane);
         void onPick(PaneView pane);
+        View buildWidget(PaneView pane, String id, Theme theme);
         void onYouTube(PaneView pane);
         void onMaps(PaneView pane);
         void onGuide(String to, String at, int by);
@@ -53,6 +54,9 @@ final class PaneView extends FrameLayout {
     private WebView web;
     private LaneView lane;
     private MapsView map;
+    private View widget;
+    /** Ô có sẵn vẽ theo màu, đổi màu thì dựng lại. */
+    private Theme widgetTheme;
     private HostedView hosted;
     private String hostError;
     private View videoView;
@@ -124,6 +128,7 @@ final class PaneView extends FrameLayout {
         this.radius = radius;
         setBackgroundColor(t.pane);
         invalidateOutline();
+        if (widget != null && widgetTheme != t && !WidgetShelf.external(app.id)) setApp(app);
         if (web == null) showIdle();
         else if (failed) showError();
     }
@@ -173,10 +178,11 @@ final class PaneView extends FrameLayout {
         if (map != null && map.bar() != null) hard.add(map.bar());
         if (lane != null && lane.pad() != null) hard.add(lane.pad());
         if (message != null) pills(message, soft);
+        if (widget != null && Dash.MUSIC.equals(app.id)) pills(widget, hard);
     }
 
     private static void pills(View v, java.util.List<View> out) {
-        if (v instanceof TextView && v.isClickable()) out.add(v);
+        if ((v instanceof TextView || v instanceof ImageView) && v.isClickable()) out.add(v);
         else if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) pills(((android.view.ViewGroup) v).getChildAt(i), out);
     }
 
@@ -200,6 +206,12 @@ final class PaneView extends FrameLayout {
                 @Override public void onGuide(String to, String at, int by) { host.onGuide(to, at, by); }
             });
             addView(map, new LayoutParams(-1, -1));
+            applyState();
+        } else if (item != null && Dash.owns(item.id)) {
+            clearMessage();
+            widgetTheme = theme;
+            widget = host.buildWidget(this, item.id, theme);
+            addView(widget, new LayoutParams(-1, -1));
             applyState();
         } else if (!runInPane()) showIdle();
     }
@@ -243,6 +255,7 @@ final class PaneView extends FrameLayout {
     }
 
     private void dropLane() {
+        if (widget != null) { View w = widget; widget = null; removeView(w); }
         if (map != null) { MapsView m = map; map = null; m.close(); removeView(m); updateBack(); }
         if (lane == null) return;
         lane.setOn(false);
@@ -250,7 +263,7 @@ final class PaneView extends FrameLayout {
         lane = null;
     }
 
-    private void showIdle() { if (lane != null || map != null || hosted != null) return; if (app == null) showEmpty(); else showApp(); }
+    private void showIdle() { if (widget != null || lane != null || map != null || hosted != null) return; if (app == null) showEmpty(); else showApp(); }
 
     private void showEmpty() { showMessage(R.string.empty_hint, R.string.empty_open, 0, new Runnable() {
         @Override public void run() { host.onPick(PaneView.this); }
@@ -486,6 +499,7 @@ final class PaneView extends FrameLayout {
 
     private void applyState() {
         if (lane != null) lane.setOn(showing && resumed);
+        if (widget instanceof Dash.Speed) ((Dash.Speed) widget).active(showing && resumed);
         if (map != null) map.setOn(showing && resumed);
         if (web == null) return;
         if (alive()) web.onResume(); else web.onPause();
