@@ -17,7 +17,7 @@ jobs:
       - name: Kiểm tra và build
         run: |
           set -o pipefail
-          gradle --no-daemon :auto:testReleaseUnitTest :auto:assembleRelease 2>&1 | tee build.log || { grep -E 'error:|FAILED|What went wrong|Exception|Error' -A4 build.log | head -60 | sed 's/^/::error::/'; exit 1; }
+          gradle --no-daemon :auto:testReleaseUnitTest :auto:assembleRelease 2>&1 | tee build.log || { grep -E 'error:|FAILED|What went wrong|Exception|Error' -A9 build.log | head -60 | sed 's/^/::error::/'; exit 1; }
       - name: Đưa APK chưa ký lên Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
