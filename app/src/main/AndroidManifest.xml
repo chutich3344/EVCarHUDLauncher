@@ -43,7 +43,7 @@
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH"/></intent>
     </queries>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-    <!-- Bản thử chạy như app thường. Khi muốn làm màn hình chính, thêm category HOME và DEFAULT. -->
+
     <application
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -52,7 +52,7 @@
         android:hardwareAccelerated="true"
         android:largeHeap="true">
         <activity
-            android:name=".MainActivity"
+            android:name=".DashboardActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:resizeableActivity="true"
@@ -61,7 +61,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
         </activity>
+        <activity android:name=".MainActivity" android:exported="false" android:resizeableActivity="true" android:configChanges="screenSize|screenLayout|orientation|smallestScreenSize" />
         <!-- Nút giọng nói của box: chọn EVLauncher khi box hỏi mở bằng app nào. -->
         <activity-alias android:name=".VoiceKey" android:targetActivity=".MainActivity" android:exported="true" android:label="@string/voice_key">
             <intent-filter>
@@ -77,7 +83,7 @@
         <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.evcar.launcher.test.v40.shizuku"
+            android:authorities="com.evcar.launcher.dashboard34.shizuku"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"

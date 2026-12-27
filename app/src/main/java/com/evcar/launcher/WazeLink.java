@@ -119,7 +119,8 @@ final class WazeLink {
     /** Gọi đều đặn: Waze Mod có thể được cài, mở hoặc cấp quyền sau khi EVLauncher đã chạy. */
     void check() {
         long now = SystemClock.elapsedRealtime();
-        if (state == LIVE || now < next) return;
+        if (state == LIVE) { if (at > 0 && !current()) { clear(); at = 0; host.onWaze(); } return; }
+        if (now < next) return;
         next = now + RETRY;
         if (remote != null) { fetch(); return; }
         if (bound) { unbind(); bound = false; }
@@ -127,6 +128,7 @@ final class WazeLink {
     }
 
     /** km/h Waze Mod vừa gửi, -1 nếu không có hoặc đã cũ. */
+    boolean current() { return at > 0 && SystemClock.elapsedRealtime()-at < 4000; }
     int freshSpeed() { return state == LIVE && SystemClock.elapsedRealtime() - at < 4000 ? speed : -1; }
 
     void stop() {
@@ -141,7 +143,7 @@ final class WazeLink {
 
     private void unbind() { try { c.unbindService(link); } catch (IllegalArgumentException e) { /* Chưa gắn. */ } }
 
-    private void clear() { limit = 0; speed = -1; route = null; zone = null; over = false; signs = new ArrayList<>(); }
+    private void clear() { at=0; limit = 0; speed = -1; route = null; zone = null; over = false; signs = new ArrayList<>(); }
 
     private final ServiceConnection link = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
@@ -240,3 +242,4 @@ final class WazeLink {
         } catch (RuntimeException e) { Log.w("EVLauncher", "bản tin Waze Mod", e); }
     }
 }
+

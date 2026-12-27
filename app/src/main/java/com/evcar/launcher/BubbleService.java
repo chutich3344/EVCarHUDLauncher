@@ -74,7 +74,7 @@ public final class BubbleService extends Service implements Bubbles.Stage {
         } catch (RuntimeException e) { Log.w("EVLauncher", "bong bóng", e); return false; }
     }
 
-    private Intent home() { return new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
+    private Intent home() { return new Intent(this, DashboardActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); }
 
     @Override public void onConfigurationChanged(Configuration now) {
         super.onConfigurationChanged(now);

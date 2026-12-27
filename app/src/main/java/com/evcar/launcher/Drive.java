@@ -26,7 +26,7 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
     private static Drive one;
     static Drive get(Context c) { if (one == null) one = new Drive(c.getApplicationContext()); return one; }
 
-    static final class Air { int temp, code, humidity, wind, aqi = -1; float pm = -1; }
+    static final class Air { JSONObject daily; int temp, code, humidity, wind, aqi = -1; float pm = -1; }
 
     private static final long FRESH = 4000, WEATHER_EVERY = 15 * 60_000L, RETRY = 2 * 60_000L;
     private final Context c;
@@ -131,10 +131,10 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
     /** km/h theo Waze Mod khi đang nối, không thì theo GPS của box, không nữa thì -1. */
     int speed() {
         int w = waze.freshSpeed(), v = w >= 0 ? w : gpsSpeed();
-        return v < 0 && waze.state == WazeLink.LIVE ? waze.speed : v;
+        return v;
     }
 
-    boolean speedByWaze() { return waze.state == WazeLink.LIVE && waze.speed >= 0 && (waze.freshSpeed() >= 0 || gpsSpeed() < 0); }
+    boolean speedByWaze() { return waze.state == WazeLink.LIVE && waze.speed >= 0 && (waze.freshSpeed() >= 0); }
 
     int gpsSpeed() { return speed < 0 || SystemClock.elapsedRealtime() - speedAt > FRESH ? -1 : Math.round(speed); }
 
@@ -144,7 +144,7 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
         if (LocationManager.GPS_PROVIDER.equals(l.getProvider()) && l.hasSpeed()) {
             float v = l.getSpeed() * 3.6f;
             speed = v < 2 ? 0 : v;
-            speedAt = SystemClock.elapsedRealtime();
+            speedAt = l.getElapsedRealtimeNanos() / 1000000L;
         }
         tell();
     }
@@ -183,7 +183,7 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
             main.post(new Runnable() { @Override public void run() {
                 busy = false;
                 airFailed = a == null;
-                if (a != null) air = a;
+                air = a;
                 airNext = SystemClock.elapsedRealtime() + (a != null ? WEATHER_EVERY : RETRY);
                 tell();
             } });
@@ -193,7 +193,7 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
     private static Air load(double lat, double lon) throws Exception {
         String at = String.format(Locale.US, "latitude=%.2f&longitude=%.2f", lat, lon);
         Air a = weather(fetch("https://api.open-meteo.com/v1/forecast?" + at
-                + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"));
+                + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"));
         // Thiếu số không khí vẫn hiện được nhiệt độ.
         try { quality(a, fetch("https://air-quality-api.open-meteo.com/v1/air-quality?" + at + "&current=us_aqi,pm2_5")); }
         catch (Exception e) { android.util.Log.w("EVLauncher", "không khí", e); }
@@ -202,7 +202,7 @@ final class Drive implements LocationListener, WazeLink.Host, LaneLink.Host, Xad
 
     static Air weather(String json) throws Exception {
         JSONObject n = new JSONObject(json).getJSONObject("current");
-        Air a = new Air();
+        Air a = new Air(); a.daily = new JSONObject(json).optJSONObject("daily");
         a.temp = (int) Math.round(n.getDouble("temperature_2m"));
         a.code = n.optInt("weather_code", -1);
         a.humidity = n.optInt("relative_humidity_2m", -1);
