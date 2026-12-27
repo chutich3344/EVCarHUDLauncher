@@ -1295,7 +1295,7 @@
           <div class="status-left">
             <span class="glass-pill" id="activeModePill" style="border-color:var(--accent);">• Home</span>
             <button class="top-swap-btn" id="topSwapBtn" data-action="swap-dual">⇄ Đảo 2 bên</button>
-            <span class="glass-pill tabular">CPU <span id="cpuValTop" style="color:#F59E0B;">46.2</span>°C · RAM 4.3/8G</span>
+            <span class="glass-pill tabular">CPU <span id="cpuValTop" style="color:#F59E0B;">—</span>°C · RAM <span id="ramValTop">—</span></span>
           </div>
           <div class="status-right">
             <span class="glass-pill">CN, 27/12</span>
@@ -1622,6 +1622,19 @@
          4. TRAFFIC SCENARIO DATA & CRISP SVG ICONS
          ===================================================================== */
       function getScenarioData() {
+        // EVCAR: chưa nối Waze Mod/GOFA — luôn dùng trạng thái GPS thuần, tốc độ thật (hoặc '—').
+        // Không hiện biển báo/cảnh báo giả. Nối Waze sau thì bỏ đoạn này.
+        {
+          var L = window.EVLive || {};
+          var _sp = (L.speed != null) ? Math.round(L.speed) : '—';
+          return {
+            isGpsOnly: true,
+            srcBadge: { cls: 'gps', text: '● GPS Thuần' },
+            speed: _sp, limit: 0, overspeed: false, alertType: 'none',
+            street: (L.coords ? 'Vị trí GPS trực tiếp' : 'Chưa có dữ liệu Waze/GPS'),
+            coords: (L.coords || '—')
+          };
+        }
         const forceGps = state.scenario === 'gpsonly' || state.dataSourceMode === 'none';
         const srcBadge = forceGps
           ? { cls: 'gps', text: '● GPS' }
@@ -2613,10 +2626,29 @@
         }
       }, 1000);
 
+      // EVCAR: cầu nối dữ liệu thật từ Android. Android gọi window.EVLiveUpdate(json) mỗi ~2s.
+      window.EVLive = { speed: null, cpuTemp: null, ramUsedG: null, ramTotalG: null, coords: null };
+      function evcarPatchTopBar() {
+        var c = document.getElementById('cpuValTop');
+        if (c) c.textContent = (window.EVLive.cpuTemp != null) ? Number(window.EVLive.cpuTemp).toFixed(1) : '—';
+        var r = document.getElementById('ramValTop');
+        if (r) r.textContent = (window.EVLive.ramUsedG != null && window.EVLive.ramTotalG != null)
+          ? (Number(window.EVLive.ramUsedG).toFixed(1) + '/' + Math.round(window.EVLive.ramTotalG) + 'G') : '—';
+      }
+      window.EVLiveUpdate = function (j) {
+        try {
+          var o = (typeof j === 'string') ? JSON.parse(j) : j;
+          for (var k in o) { if (Object.prototype.hasOwnProperty.call(o, k)) window.EVLive[k] = o[k]; }
+          evcarPatchTopBar();
+          if (state.view === 'home') renderWorkspace();
+        } catch (e) {}
+      };
+
       window.onload = function () {
         document.getElementById('liveClock').textContent = new Date().toTimeString().slice(0, 5);
         applyVinFastTheme();
         renderWorkspace();
+        evcarPatchTopBar();
       };
     })();
   </script>
