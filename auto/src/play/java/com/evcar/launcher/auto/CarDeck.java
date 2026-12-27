@@ -23,9 +23,6 @@ import androidx.car.app.SurfaceContainer;
  * Xe thu lại hình khi chuyển sang app khác thì hai app vẫn chạy, quay lại là thấy ngay.
  */
 final class CarDeck implements SurfaceCallback, PaneHost.Watcher {
-    /** Số liệu cho màn trên điện thoại, để biết xe gửi được những thao tác nào. */
-    static int carW, carH, carDpi, api, taps, drags, flings, pinches;
-
     private static final int LIFT = 160;
     private final CarContext car;
     private final PaneHost host;
@@ -45,10 +42,10 @@ final class CarDeck implements SurfaceCallback, PaneHost.Watcher {
     @Override public void onSurfaceAvailable(@NonNull SurfaceContainer c) {
         Surface s = c.getSurface();
         if (s == null || c.getWidth() <= 0 || c.getHeight() <= 0) return;
-        carW = c.getWidth(); carH = c.getHeight(); carDpi = Math.max(80, c.getDpi());
-        try { api = car.getCarAppApiLevel(); } catch (IllegalStateException e) { api = 0; }
-        if (display != null) { display.resize(carW, carH, carDpi); display.setSurface(s); return; }
-        display = car.getSystemService(DisplayManager.class).createVirtualDisplay("EVLauncher Auto", carW, carH, carDpi, s,
+        Seen.w = c.getWidth(); Seen.h = c.getHeight(); Seen.dpi = Math.max(80, c.getDpi());
+        try { Seen.api = car.getCarAppApiLevel(); } catch (IllegalStateException e) { Seen.api = 0; }
+        if (display != null) { display.resize(Seen.w, Seen.h, Seen.dpi); display.setSurface(s); return; }
+        display = car.getSystemService(DisplayManager.class).createVirtualDisplay("EVLauncher Auto", Seen.w, Seen.h, Seen.dpi, s,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY | DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION);
         if (display == null) return;
         stage = new Presentation(car, display.getDisplay(), R.style.AppTheme);
@@ -115,7 +112,7 @@ final class CarDeck implements SurfaceCallback, PaneHost.Watcher {
 
     @Override public void onClick(float x, float y) {
         if (stage == null) return;
-        taps++;
+        Seen.taps++;
         lift.run();
         dot.show(x, y);
         int i = at(x);
@@ -125,21 +122,21 @@ final class CarDeck implements SurfaceCallback, PaneHost.Watcher {
 
     @Override public void onScroll(float dx, float dy) {
         if (stage == null) return;
-        drags++;
+        Seen.drags++;
         Fingers f = hold();
         if (f != null) f.scroll(dx, dy);
     }
 
     @Override public void onFling(float vx, float vy) {
         if (stage == null) return;
-        flings++;
+        Seen.flings++;
         Fingers f = hold();
         if (f != null) f.fling(vx, vy);
     }
 
     @Override public void onScale(float x, float y, float factor) {
         if (stage == null) return;
-        pinches++;
+        Seen.pinches++;
         if (x >= 0 && at(x) != active) { lift.run(); choose(at(x)); }
         Fingers f = hold();
         if (f != null) f.scale(factor);

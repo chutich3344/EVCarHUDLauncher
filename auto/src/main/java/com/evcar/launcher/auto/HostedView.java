@@ -87,6 +87,24 @@ final class HostedView extends SurfaceView implements SurfaceHolder.Callback, Fi
 
     void back() { if (id != 0) host.back(id); }
 
+    /** Chỉ bản cài tay nhận chạm thật từ màn xe. Dựng lại sự kiện theo toạ độ của ô. */
+    @SuppressLint("ClickableViewAccessibility")
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        if (id == 0) return true;
+        int n = e.getPointerCount();
+        MotionEvent.PointerProperties[] who = new MotionEvent.PointerProperties[n];
+        MotionEvent.PointerCoords[] at = new MotionEvent.PointerCoords[n];
+        for (int i = 0; i < n; i++) {
+            e.getPointerProperties(i, who[i] = new MotionEvent.PointerProperties());
+            at[i] = new MotionEvent.PointerCoords();
+            at[i].x = e.getX(i); at[i].y = e.getY(i); at[i].pressure = e.getPressure(i); at[i].size = e.getSize(i);
+        }
+        MotionEvent out = MotionEvent.obtain(e.getDownTime(), e.getEventTime(), e.getAction(), n, who, at, e.getMetaState(), 0, 1, 1, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        host.touch(id, out);
+        out.recycle();
+        return true;
+    }
+
     @Override public void send(int action, int n, float x0, float y0, float x1, float y1) {
         if (id == 0) return;
         long now = SystemClock.uptimeMillis();

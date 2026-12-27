@@ -69,8 +69,8 @@ public final class MainActivity extends Activity implements PaneHost.Watcher {
         act.setVisibility(s == PaneHost.ASK || s == PaneHost.STOPPED ? View.VISIBLE : View.GONE);
         act.setText(s == PaneHost.ASK ? R.string.shizuku_allow : R.string.shizuku_open);
         apps.setText(app("com.google.android.apps.maps", R.string.maps) + "\n" + app("com.google.android.youtube", R.string.youtube));
-        car.setText(CarDeck.carW == 0 ? getString(R.string.car_none) : getString(R.string.car_info, CarDeck.carW, CarDeck.carH, CarDeck.carDpi,
-                CarDeck.api, CarDeck.taps, CarDeck.drags, CarDeck.flings, CarDeck.pinches));
+        car.setText(Seen.w == 0 ? getString(R.string.car_none) : getString(R.string.car_info, Seen.w, Seen.h, Seen.dpi,
+                Seen.api, Seen.taps, Seen.drags, Seen.flings, Seen.pinches));
     }
 
     private String app(String pkg, int name) {

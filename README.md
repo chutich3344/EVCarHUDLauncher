@@ -21,3 +21,5 @@ App riêng chạy trên **điện thoại**, vẽ hai ô lên màn xe qua Androi
 - Màn xe là một màn hình ảo, mỗi ô là một màn hình ảo nữa do Shizuku mở (quyền ADB). Gốc: `PaneHost*.java` của `app/`.
 - Android Auto chỉ báo điểm chạm, quãng kéo, vuốt và hệ số chụm. `Fingers.java` dựng lại ngón tay từ đó; kéo luôn bắt đầu từ giữa ô.
 - GitHub Actions build APK chưa ký vào Release `auto-thu`; khoá ký không có trong repo.
+
+Hai kiểu cài: `play` (Car App Library, phải cài từ Google Play, dùng được khi xe chạy) và `tay` (activity `CAR_LAUNCHER`, cài bằng file, cần Android 15 và "Nguồn không xác định" trong Android Auto, chỉ dùng lúc đỗ xe, nhận chạm thật).

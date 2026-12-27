@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- App chạy lúc đỗ xe của Android Auto (Android 15 trở lên). Không khai báo distractionOptimized: xe chạy thì Android Auto tự che. -->
+    <application android:appCategory="game">
+        <activity
+            android:name=".CarActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:configChanges="density|smallestScreenSize|screenSize|screenLayout|orientation|uiMode|keyboard|keyboardHidden|navigation|touchscreen">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.CAR_LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

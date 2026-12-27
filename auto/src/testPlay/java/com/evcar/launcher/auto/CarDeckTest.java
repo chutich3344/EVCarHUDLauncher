@@ -30,10 +30,10 @@ public class CarDeckTest {
         SurfaceContainer c = new SurfaceContainer(new Surface(new SurfaceTexture(1)), 1280, 720, 160);
         deck.onSurfaceAvailable(c);
         ShadowLooper.idleMainLooper();
-        assertEquals(1280, CarDeck.carW);
-        int before = CarDeck.taps;
+        assertEquals(1280, Seen.w);
+        int before = Seen.taps;
         deck.onClick(900, 300);
-        assertEquals(before + 1, CarDeck.taps);
+        assertEquals(before + 1, Seen.taps);
         deck.onScroll(0, 40); deck.onFling(0, 900); deck.onScale(100, 100, 1.2f); deck.onScale(-1, -1, .8f);
         deck.swap(); deck.ratio(); deck.ratio(); deck.back();
         ShadowLooper.idleMainLooper();

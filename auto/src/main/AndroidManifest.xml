@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- App dẫn đường được Android Auto cho vẽ cả màn hình xe. -->
-    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES"/>
-    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE"/>
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
     <queries>
         <package android:name="moe.shizuku.privileged.api"/>
@@ -22,13 +19,6 @@
             </intent-filter>
         </activity>
         <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc"/>
-        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="1"/>
-        <service android:name=".CarService" android:exported="true">
-            <intent-filter>
-                <action android:name="androidx.car.app.CarAppService"/>
-                <category android:name="androidx.car.app.category.NAVIGATION"/>
-            </intent-filter>
-        </service>
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
