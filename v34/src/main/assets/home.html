@@ -1,0 +1,2638 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVLauncher (LANE) — Car UI Dashboard v3.4</title>
+  <style>
+    /* =====================================================================
+       1. RESET & VINFAST GLASSMORPHISM DESIGN TOKENS
+       ===================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --page-bg: #05070B;
+      --tb-bg: #0F141D;
+      --tb-border: #222B3B;
+      --tb-text: #F1F5F9;
+      --tb-muted: #94A3B8;
+
+      /* Dynamic VinFast Theme Vars (Default: Đen Huyền Bí) */
+      --scr-bg: radial-gradient(circle at 82% 76%, rgba(61, 190, 139, 0.22) 0%, transparent 55%),
+                radial-gradient(circle at 18% 18%, rgba(61, 190, 139, 0.14) 0%, transparent 48%),
+                #101214;
+      --card-bg: rgba(32, 35, 38, 0.78);
+      --card-bg-strong: rgba(20, 23, 27, 0.94);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --card-text: #F4F6F6;
+      --card-sub: rgba(244, 246, 246, 0.68);
+      --sub-pill: rgba(255, 255, 255, 0.08);
+      --track-bg: rgba(255, 255, 255, 0.14);
+
+      --accent: #3DBE8B;
+      --accent-fg: #081A12;
+      --accent-soft: rgba(61, 190, 139, 0.18);
+      --accent-glow: rgba(61, 190, 139, 0.45);
+
+      --pill-shell: rgba(15, 19, 26, 0.84);
+      --pill-btn-bg: rgba(255, 255, 255, 0.09);
+      --pill-btn-stroke: #F8FAFC;
+      --shadow-glass: 0 12px 32px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      --glass-blur: 20px;
+      --qb-opacity: 0.55;
+    }
+
+    body {
+      background: var(--page-bg);
+      color: var(--tb-text);
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 12px;
+      gap: 9px;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    /* =====================================================================
+       2. OUTER SIMULATOR CONTROL BAR (DEMO CONTROLS)
+       ===================================================================== */
+    .sim-bar {
+      width: 100%;
+      max-width: 1220px;
+      background: var(--tb-bg);
+      border: 1px solid var(--tb-border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .sim-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sim-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sim-label {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--tb-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: #070A0F;
+      border: 1px solid var(--tb-border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--tb-muted);
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .seg-btn:hover { color: #FFF; }
+    .seg-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 2px 10px var(--accent-glow);
+    }
+    .seg-btn.danger.active { background: #EF4444; color: #FFF; box-shadow: 0 2px 10px rgba(239, 68, 68, 0.5); }
+
+    /* =====================================================================
+       3. CAR HEAD-UNIT BEZEL & MAIN SCREEN
+       ===================================================================== */
+    .car-bezel {
+      width: 100%;
+      max-width: 1220px;
+      background: linear-gradient(145deg, #1A2130, #080B10);
+      border: 2px solid #283347;
+      border-radius: 26px;
+      padding: 11px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72);
+      transition: max-width 0.25s ease;
+    }
+    .car-bezel.box-800 { max-width: 824px; }
+
+    .car-screen {
+      width: 100%;
+      height: 556px;
+      background: var(--scr-bg);
+      border-radius: 18px;
+      border: 1px solid var(--card-border);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      color: var(--card-text);
+      transition: background 0.3s ease, height 0.25s ease, color 0.25s ease;
+    }
+    .car-bezel.box-800 .car-screen { height: 484px; }
+
+    /* =====================================================================
+       4. CUSTOMIZABLE VERTICAL LEFT MENUBAR DOCK
+       ===================================================================== */
+    .menu-rail-wrap {
+      width: 78px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 0 8px 10px;
+      flex-shrink: 0;
+      z-index: 45;
+      position: relative;
+    }
+
+    .pill-menu {
+      width: 64px;
+      max-height: 100%;
+      background: var(--pill-shell);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      backdrop-filter: blur(var(--glass-blur));
+      -webkit-backdrop-filter: blur(var(--glass-blur));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .pill-menu::-webkit-scrollbar { display: none; }
+
+    .pill-nav-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: var(--pill-btn-bg);
+      color: var(--pill-btn-stroke);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.18s ease;
+    }
+    .pill-nav-btn:hover { background: rgba(255, 255, 255, 0.18); transform: scale(1.05); }
+    .pill-nav-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .pill-nav-btn.add-btn {
+      width: 38px;
+      height: 38px;
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.34);
+      font-size: 18px;
+      font-weight: 800;
+      opacity: 0.85;
+    }
+    .pill-nav-btn.add-btn:hover, .pill-nav-btn.add-btn.active { opacity: 1; border-style: solid; }
+    .pill-divider { width: 26px; height: 1px; background: rgba(255, 255, 255, 0.16); flex-shrink: 0; }
+
+    .rail-popup {
+      position: absolute;
+      left: 82px;
+      top: 50%;
+      transform: translateY(-50%) scale(0.95);
+      width: 286px;
+      background: rgba(14, 19, 31, 0.96);
+      border: 1px solid var(--accent);
+      border-radius: 20px;
+      padding: 12px;
+      color: #F8FAFC;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 68;
+      opacity: 0;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .rail-popup.open { display: flex; opacity: 1; transform: translateY(-50%) scale(1); }
+
+    .mode-opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F8FAFC;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .mode-opt:hover { background: var(--accent-soft); border-color: var(--accent); }
+    .mode-opt.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+    .dock-check-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dock-check-row:hover { border-color: var(--accent); }
+    .dock-check-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .dock-check-box.checked { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+    /* =====================================================================
+       5. RIGHT COLUMN (CLEAN STATUS BAR + WORKSPACE)
+       ===================================================================== */
+    .screen-main {
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 12px 12px 8px;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .status-bar {
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 4px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .status-left, .status-right { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
+
+    .glass-pill {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 99px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(var(--glass-blur));
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--card-text);
+    }
+    .top-swap-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 99px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      border: none;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 12px var(--accent-glow);
+    }
+    .top-swap-btn.show { display: inline-flex; }
+
+    .workspace { flex: 1; min-height: 0; min-width: 0; position: relative; display: flex; overflow: hidden; }
+
+    .g-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(135%);
+      box-shadow: var(--shadow-glass);
+      overflow: hidden;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--card-border);
+      background: var(--sub-pill);
+      color: var(--card-text);
+      padding: 5px 10px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .chip-btn:hover { border-color: var(--accent); }
+    .chip-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+    /* =====================================================================
+       6. HOME SCREEN: 62% MAIN PANE + 38% 2 WIDGETS
+       ===================================================================== */
+    .home-v2-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: 62% 1fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .main-stage-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+    .main-stage-header {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .main-stage-header > * { pointer-events: auto; }
+
+    .app-type-badge {
+      font-size: 9.5px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .app-type-badge.native { background: rgba(16, 185, 129, 0.22); color: #34D399; border: 1px solid rgba(16, 185, 129, 0.45); }
+    .app-type-badge.web { background: rgba(14, 165, 233, 0.22); color: #38BDF8; border: 1px solid rgba(14, 165, 233, 0.45); }
+
+    .main-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: rgba(12, 16, 26, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #F8FAFC;
+      backdrop-filter: blur(16px);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .main-pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .right-widgets-col {
+      display: grid;
+      grid-template-rows: 1.08fr 0.92fr;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    .widget-card {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-height: 0;
+      position: relative;
+      transition: border-color 0.25s, background 0.25s, box-shadow 0.25s;
+    }
+    .widget-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .widget-swap-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid var(--card-border);
+      background: var(--sub-pill);
+      color: var(--card-text);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .widget-swap-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* =====================================================================
+       7. TRAFFIC ALERT WIDGET — 3 OPTIONS + VISUAL EFFECTS
+       ===================================================================== */
+    .src-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 800;
+      background: var(--sub-pill);
+      border: 1px solid var(--card-border);
+      color: var(--card-sub);
+    }
+    .src-badge.waze { color: #38BDF8; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.14); }
+    .src-badge.gofa { color: #34D399; border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.14); }
+    .src-badge.gps  { color: var(--card-sub); }
+
+    .vn-limit-big {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 7px solid #EF4444;
+      color: #0F172A;
+      font-size: 28px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(239, 68, 68, 0.3);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .vn-limit-md {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 6px solid #EF4444;
+      color: #0F172A;
+      font-size: 22px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulseRedBorder {
+      0%, 100% { border-color: #EF4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55), var(--shadow-glass); }
+      50% { border-color: #FF8080; box-shadow: 0 0 26px 4px rgba(239, 68, 68, 0.52), var(--shadow-glass); }
+    }
+    @keyframes blinkRedLight {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 7px #EF4444); }
+      50% { opacity: 0.35; filter: none; }
+    }
+    .alert-overspeed {
+      animation: pulseRedBorder 0.95s infinite;
+      background: linear-gradient(145deg, rgba(220, 38, 38, 0.26), var(--card-bg));
+    }
+    .alert-overspeed .vn-limit-big, .alert-overspeed .vn-limit-md {
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.85);
+      transform: scale(1.05);
+    }
+    .alert-redlight {
+      border-color: rgba(239, 68, 68, 0.72);
+      background: linear-gradient(145deg, rgba(239, 68, 68, 0.18), var(--card-bg));
+    }
+    .redlight-lamp { animation: blinkRedLight 0.75s infinite; }
+
+    .alert-strip {
+      padding: 7px 10px;
+      border-radius: 12px;
+      background: var(--sub-pill);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .alert-strip.danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.55); }
+    .alert-strip.amber  { background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.5); }
+    .alert-strip.cyan   { background: rgba(14, 165, 233, 0.16); border-color: rgba(14, 165, 233, 0.45); }
+
+    .lane-strip {
+      display: inline-flex;
+      gap: 4px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 3px 7px;
+      border-radius: 8px;
+    }
+    .lane-arrow {
+      font-size: 13px;
+      font-weight: 900;
+      opacity: 0.3;
+      color: var(--card-text);
+    }
+    .lane-arrow.active { opacity: 1; color: var(--accent); }
+
+    /* =====================================================================
+       8. LUNAR BLOCK WIDGET & FULL LUNAR PAGE
+       ===================================================================== */
+    .lunar-block-card {
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .lunar-block-top {
+      background: linear-gradient(135deg, #B91C1C 0%, #DC2626 100%);
+      color: #FFFFFF;
+      padding: 6px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      border-bottom: 1.5px dashed rgba(255, 255, 255, 0.42);
+      flex-shrink: 0;
+    }
+    .lunar-rings {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      gap: 20px;
+      pointer-events: none;
+    }
+    .lunar-ring {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+    }
+    .lunar-block-body {
+      flex: 1;
+      padding: 8px 13px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+    }
+    .lunar-main-row { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lunar-big-day { font-size: 48px; font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--card-text); }
+    .lunar-right-card {
+      text-align: right;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: 13px;
+      padding: 6px 11px;
+    }
+    .lunar-footer-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--card-sub);
+      padding-top: 5px;
+      border-top: 1px solid var(--card-border);
+      white-space: nowrap;
+    }
+
+    .lunar-page { width: 100%; height: 100%; display: grid; grid-template-columns: 38% 1fr; gap: 12px; min-height: 0; }
+    .lunar-leaf-full { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+    .lunar-leaf-body { flex: 1; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .canchi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .canchi-cell { background: var(--sub-pill); border: 1px solid var(--card-border); border-radius: 11px; padding: 7px 6px; text-align: center; }
+    .lunar-month-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 11px; font-weight: 800; color: var(--card-sub); }
+    .cal-grid { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(5, 1fr); gap: 6px; min-height: 0; }
+    .cal-cell {
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--sub-pill);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: all 0.14s;
+      padding: 4px;
+    }
+    .cal-cell:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .cal-cell.other-month { opacity: 0.34; }
+    .cal-cell.today { border-color: #EF4444; }
+    .cal-cell.selected { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: 0 4px 16px var(--accent-glow); }
+    .cal-cell.selected .cal-lunar-sub { color: var(--accent-fg); opacity: 0.85; }
+    .cal-lunar-sub { font-size: 10px; font-weight: 700; color: var(--card-sub); }
+    .cal-lunar-sub.special { color: #F59E0B; font-weight: 900; }
+
+    /* =====================================================================
+       9. WEATHER & MUSIC PAGES
+       ===================================================================== */
+    .weather-page {
+      width: 100%;
+      height: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1.15fr 0.95fr;
+      gap: 16px;
+      padding: 20px 22px;
+      background:
+        radial-gradient(circle at 24% 20%, rgba(255, 224, 150, 0.28) 0%, transparent 45%),
+        linear-gradient(175deg, #2B486B 0%, #4E6F90 42%, #8A9BB0 74%, #263547 100%);
+      color: #FFFFFF;
+    }
+    .weather-right-card {
+      background: rgba(20, 32, 50, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 18px;
+      backdrop-filter: blur(22px);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+    .w-day-row {
+      display: grid;
+      grid-template-columns: 68px 54px 1fr 72px 26px;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 11px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .w-day-row:last-child { border-bottom: none; }
+    .w-day-row.active { background: rgba(255, 255, 255, 0.22); font-weight: 800; }
+    .w-bar-track { height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.18); overflow: hidden; position: relative; }
+    .w-bar-fill { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: linear-gradient(90deg, #38BDF8, #F59E0B); }
+
+    .music-page { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .source-pills {
+      display: inline-flex;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 99px;
+      padding: 4px;
+      gap: 4px;
+      backdrop-filter: blur(var(--glass-blur));
+    }
+    .src-pill { border: none; background: transparent; color: var(--card-sub); padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .src-pill.active { background: var(--accent); color: var(--accent-fg); }
+
+    .music-body { flex: 1; display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; min-height: 0; }
+    .coverflow-stage { display: flex; align-items: center; justify-content: center; height: 146px; width: 100%; }
+    .cf-side { width: 92px; height: 92px; border-radius: 16px; opacity: 0.45; transform: scale(0.9); display: flex; align-items: center; justify-content: center; color: #FFF; font-weight: 900; cursor: pointer; }
+    .cf-center { width: 136px; height: 136px; border-radius: 22px; margin: 0 -18px; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #FFF; font-weight: 900; border: 2px solid rgba(255, 255, 255, 0.28); box-shadow: 0 18px 38px rgba(0, 0, 0, 0.42); }
+    .track-row { display: grid; grid-template-columns: 24px 1fr 44px; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 12px; background: var(--sub-pill); border: 1px solid transparent; cursor: pointer; }
+    .track-row.active { background: var(--accent-soft); border-color: var(--accent); }
+
+    .round-ctl { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--card-border); background: var(--sub-pill); color: var(--card-text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
+    .round-ctl.primary { width: 40px; height: 40px; background: var(--accent); border-color: var(--accent); color: var(--accent-fg); box-shadow: 0 4px 14px var(--accent-glow); }
+    .scrubber { width: 100%; height: 5px; border-radius: 99px; background: var(--track-bg); overflow: hidden; cursor: pointer; }
+    .scrubber-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s linear; }
+
+    /* =====================================================================
+       10. SETTINGS: 10 VINFAST COLORS, 4 DIVIDER ANIMS, WIDGET & WHEEL
+       ===================================================================== */
+    .settings-page { width: 100%; height: 100%; display: grid; grid-template-columns: 232px 1fr; gap: 12px; min-height: 0; }
+    .settings-nav { padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .set-cat-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 13px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--card-sub);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      transition: all 0.15s;
+    }
+    .set-cat-btn:hover { background: var(--sub-pill); color: var(--card-text); }
+    .set-cat-btn.active { background: var(--accent); color: var(--accent-fg); box-shadow: 0 4px 14px var(--accent-glow); }
+
+    .settings-detail { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .set-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--sub-pill);
+      border: 1px solid var(--card-border);
+    }
+    .set-select {
+      background: var(--card-bg-strong);
+      color: var(--card-text);
+      border: 1px solid var(--card-border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    /* 10 VinFast Paint Swatches Grid */
+    .vf-color-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .vf-color-card {
+      border-radius: 13px;
+      border: 1.5px solid var(--card-border);
+      background: var(--sub-pill);
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      color: var(--card-text);
+      transition: all 0.15s;
+    }
+    .vf-color-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .vf-color-card.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 14px var(--accent-glow); }
+    .vf-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      position: relative;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+    .vf-dot-accent {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid #0F172A;
+    }
+
+    .swc-layout { display: grid; grid-template-columns: 1fr 1.05fr; gap: 12px; align-items: stretch; }
+    .wheel-pod-box {
+      background: var(--sub-pill);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wheel-pod-svg { width: 100%; max-width: 256px; height: auto; display: block; }
+    .wheel-node { cursor: pointer; }
+    .autosave-bar-wrap {
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: var(--card-bg-strong);
+      border: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .autosave-bar-wrap.counting { border-color: var(--accent); color: var(--accent); }
+    .autosave-bar-wrap.saved { border-color: #10B981; color: #34D399; }
+    .autosave-track { height: 4px; border-radius: 99px; background: var(--track-bg); overflow: hidden; }
+    .autosave-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s linear; }
+
+    /* =====================================================================
+       11. DUAL NATIVE & DUAL WEB (CLEAN HEADERS + 4 DIVIDER ANIMATIONS)
+       ===================================================================== */
+    .split-workspace {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+    }
+    .split-pane-left {
+      height: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .split-pane-right {
+      flex: 1;
+      height: 100%;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Spring animation when not actively dragging */
+    .split-workspace.anim-spring .split-pane-left:not(.is-dragging) {
+      transition: width 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .split-workspace.anim-snap .split-pane-left:not(.is-dragging) {
+      transition: width 0.22s ease-out;
+    }
+
+    .pane-hdr {
+      height: 38px;
+      padding: 0 12px;
+      background: rgba(12, 16, 24, 0.92);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      color: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      z-index: 20;
+    }
+    .pane-hdr-btn {
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pane-hdr-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .drag-divider {
+      width: 14px;
+      height: 100%;
+      background: rgba(8, 11, 18, 0.9);
+      cursor: col-resize;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      flex-shrink: 0;
+      z-index: 25;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .drag-pill {
+      width: 4px;
+      height: 54px;
+      border-radius: 99px;
+      background: #E2E8F0;
+      transition: height 0.18s, background 0.18s, transform 0.18s;
+    }
+    .split-workspace.anim-spring .drag-divider.dragging .drag-pill {
+      height: 92px;
+      background: var(--accent);
+      transform: scaleX(1.35);
+    }
+    .split-workspace.anim-glow .drag-divider.dragging {
+      background: var(--accent-soft);
+      box-shadow: 0 0 24px 4px var(--accent-glow);
+    }
+    .split-workspace.anim-glow .drag-divider.dragging .drag-pill {
+      height: 110px;
+      background: var(--accent);
+      box-shadow: 0 0 18px var(--accent);
+    }
+    .split-workspace.anim-snap .drag-divider.snapped .drag-pill {
+      height: 84px;
+      background: var(--accent);
+    }
+    .split-workspace.anim-minimal .drag-pill,
+    .split-workspace.anim-minimal .drag-divider {
+      transition: none !important;
+      box-shadow: none !important;
+    }
+
+    /* Transient Drag Ratio Badge (ONLY visible while dragging) */
+    .drag-ratio-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(10, 14, 24, 0.94);
+      border: 1.5px solid var(--accent);
+      color: #FFF;
+      padding: 5px 12px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    .drag-ratio-badge.visible { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* Snap Guide Markers (Only visible in Snap mode while dragging) */
+    .snap-ticks {
+      position: absolute;
+      bottom: 14px;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 30;
+    }
+    .snap-ticks.visible { opacity: 1; }
+    .snap-tick {
+      position: absolute;
+      transform: translateX(-50%);
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: rgba(10, 14, 24, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #CBD5E1;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .snap-tick.hit { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+    /* =====================================================================
+       12. PHÍM NỔI (QUICK BALL) — STRICT PIXEL-ALIGNED CSS GRID
+       ===================================================================== */
+    .qb-host { position: absolute; top: 54%; transform: translateY(-50%); z-index: 55; display: flex; align-items: center; }
+    .qb-host.side-left { left: 10px; }
+    .qb-host.side-right { right: 10px; }
+
+    .qb-ball {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(14, 20, 34, 0.88);
+      border: 2px solid var(--accent);
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+      opacity: var(--qb-opacity);
+      transition: opacity 0.15s, transform 0.15s;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .qb-ball.edge-style { width: 22px; height: 78px; border-radius: 12px; }
+    .qb-ball:hover { opacity: 0.96; transform: scale(1.06); }
+
+    .qb-drawer {
+      display: none;
+      width: 292px;
+      background: rgba(13, 18, 28, 0.96);
+      border: 1.5px solid var(--accent);
+      border-radius: 18px;
+      padding: 12px;
+      color: #F8FAFC;
+      flex-direction: column;
+      gap: 10px;
+      backdrop-filter: blur(22px);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.76);
+    }
+    .qb-host.open .qb-ball { display: none; }
+    .qb-host.open .qb-drawer { display: flex; }
+
+    /* Strict 3x2 uniform grid */
+    .qb-cmd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .qb-cmd-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #F8FAFC;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .qb-cmd-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* Strict 1fr 46px 46px app switcher rows */
+    .qb-app-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .qb-app-row {
+      display: grid;
+      grid-template-columns: 1fr 46px 46px;
+      gap: 6px;
+      align-items: center;
+    }
+    .qb-app-name {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qb-slot-btn {
+      width: 46px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.07);
+      color: #CBD5E1;
+      font-size: 11.5px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s;
+    }
+    .qb-slot-btn:hover { border-color: var(--accent); color: #FFF; }
+    .qb-slot-btn.active-l { background: #10B981; border-color: #10B981; color: #051B12; }
+    .qb-slot-btn.active-r { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+
+    /* =====================================================================
+       13. FULL BOX APP PICKER MODAL & TOAST
+       ===================================================================== */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 9, 15, 0.78);
+      backdrop-filter: blur(12px);
+      z-index: 75;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .app-picker-modal {
+      width: 100%;
+      max-width: 760px;
+      max-height: 94%;
+      background: rgba(15, 20, 32, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 22px;
+      padding: 16px 18px;
+      color: #F8FAFC;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+    }
+    .compat-warning-banner {
+      display: none;
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid #EF4444;
+      color: #FECACA;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .compat-warning-banner.show { display: block; }
+
+    .box-app-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; overflow-y: auto; padding-right: 4px; }
+    .box-app-tile {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 15px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      text-align: center;
+      color: #F8FAFC;
+      transition: all 0.15s;
+    }
+    .box-app-tile:hover { background: var(--accent-soft); border-color: var(--accent); transform: translateY(-2px); }
+    .box-app-tile.selected { background: var(--accent-soft); border-color: var(--accent); box-shadow: 0 0 16px var(--accent-glow); }
+    .box-app-tile.incompat { opacity: 0.72; border-style: dashed; border-color: rgba(239, 68, 68, 0.45); }
+    .tile-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; color: #FFF; }
+
+    @keyframes shakeCard {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-card { animation: shakeCard 0.34s ease; }
+
+    .car-toast {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(12, 16, 26, 0.96);
+      border: 1px solid var(--accent);
+      color: #FFF;
+      padding: 7px 15px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 700;
+      z-index: 90;
+      display: none;
+      white-space: nowrap;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .car-toast.show { display: block; }
+
+    /* Compact 800x480 Box Responsive */
+    .car-bezel.box-800 .home-v2-grid { grid-template-columns: 56% 1fr; gap: 8px; }
+    .car-bezel.box-800 .lunar-page { grid-template-columns: 40% 1fr; }
+    .car-bezel.box-800 .settings-page { grid-template-columns: 180px 1fr; }
+    .car-bezel.box-800 .vf-color-grid { grid-template-columns: repeat(3, 1fr); }
+    .car-bezel.box-800 .swc-layout { grid-template-columns: 1fr; }
+    .car-bezel.box-800 .box-app-grid { grid-template-columns: repeat(3, 1fr); }
+    .car-bezel.box-800 .menu-rail-wrap { width: 68px; }
+    .car-bezel.box-800 .pill-menu { width: 56px; }
+    .car-bezel.box-800 .pill-nav-btn { width: 42px; height: 42px; }
+  </style>
+</head>
+<body>
+
+  <!-- OUTER SIMULATOR CONTROL BAR -->
+  <div class="sim-bar">
+    <div class="sim-row">
+      <div class="sim-group">
+        <span class="sim-label">Khung hình</span>
+        <div class="seg" id="ratioSeg">
+          <button class="seg-btn active" data-ratio="wide">Màn rộng 16:7</button>
+          <button class="seg-btn" data-ratio="box">Box 800×480</button>
+        </div>
+
+        <span class="sim-label" style="margin-left:6px;">Widget Cảnh báo</span>
+        <div class="seg" id="alertOptSeg">
+          <button class="seg-btn active" data-opt="opt1">Opt 1: Biển lớn</button>
+          <button class="seg-btn" data-opt="opt2">Opt 2: Dẫn đường &amp; Làn</button>
+          <button class="seg-btn" data-opt="opt3">Opt 3: Tối giản HUD</button>
+        </div>
+      </div>
+
+      <div class="sim-group">
+        <span class="sim-label">Tình huống lái xe</span>
+        <div class="seg" id="scenarioSeg">
+          <button class="seg-btn active" data-sc="normal">Bình thường</button>
+          <button class="seg-btn danger" data-sc="overspeed">Quá tốc độ!</button>
+          <button class="seg-btn danger" data-sc="redlight">Camera đèn đỏ</button>
+          <button class="seg-btn" data-sc="avgzone">Đo tốc độ TB</button>
+          <button class="seg-btn" data-sc="camturn">Camera + Rẽ</button>
+          <button class="seg-btn" data-sc="gpsonly">Không cài WZ/GF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAR HEAD-UNIT BEZEL -->
+  <div class="car-bezel" id="carBezel">
+    <div class="car-screen" id="carScreen">
+
+      <!-- VERTICAL LEFT MENUBAR DOCK -->
+      <aside class="menu-rail-wrap">
+        <nav class="pill-menu" id="pillMenu"></nav>
+
+        <!-- Multitasking Mode Pop-up -->
+        <div class="rail-popup" id="modePopup">
+          <div style="font-size:11px;font-weight:800;color:var(--accent);letter-spacing:0.04em;padding:2px 4px;">CHẾ ĐỘ ĐA NHIỆM</div>
+          <button class="mode-opt active" data-action="pick-view" data-view="home">
+            <span style="font-size:17px;">⌂</span>
+            <div>
+              <div style="font-size:12px;font-weight:800;">Home (1 Màn + 2 Widget)</div>
+              <div style="font-size:10px;opacity:0.78;">Màn chính 62% + 2 Widget phải</div>
+            </div>
+          </button>
+          <button class="mode-opt" data-action="pick-view" data-view="dual-native">
+            <span style="font-size:17px;">⧉</span>
+            <div>
+              <div style="font-size:12px;font-weight:800;">Dual Native (Chia đôi App)</div>
+              <div style="font-size:10px;opacity:0.78;">Đổi App trực tiếp + Kéo 30–70% + Phím nổi</div>
+            </div>
+          </button>
+          <button class="mode-opt" data-action="pick-view" data-view="dual-web">
+            <span style="font-size:17px;">🌐</span>
+            <div>
+              <div style="font-size:12px;font-weight:800;">Dual Web (Kéo 60fps)</div>
+              <div style="font-size:10px;opacity:0.78;">2 WebView song song kéo 25–75%</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Customize Menubar Dock Pop-up (+) -->
+        <div class="rail-popup" id="dockEditPopup">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px;">
+            <span style="font-size:11px;font-weight:800;color:var(--accent);letter-spacing:0.04em;">TÙY CHỈNH THANH MENU</span>
+            <button class="chip-btn" data-action="close-dock-popup" style="padding:2px 8px;">✕</button>
+          </div>
+          <div id="dockEditList" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </aside>
+
+      <!-- RIGHT COLUMN -->
+      <div class="screen-main">
+        <!-- CLEAN TOP STATUS BAR -->
+        <header class="status-bar">
+          <div class="status-left">
+            <span class="glass-pill" id="activeModePill" style="border-color:var(--accent);">• Home</span>
+            <button class="top-swap-btn" id="topSwapBtn" data-action="swap-dual">⇄ Đảo 2 bên</button>
+            <span class="glass-pill tabular">CPU <span id="cpuValTop" style="color:#F59E0B;">46.2</span>°C · RAM 4.3/8G</span>
+          </div>
+          <div class="status-right">
+            <span class="glass-pill">CN, 27/12</span>
+            <span class="glass-pill tabular" id="liveClock">20:47</span>
+          </div>
+        </header>
+
+        <main class="workspace" id="workspace"></main>
+      </div>
+
+      <!-- FULL BOX APP PICKER MODAL (16 APPS + COMPATIBILITY CHECK) -->
+      <div class="modal-backdrop" id="appPickerBackdrop">
+        <div class="app-picker-modal">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <div style="font-size:15px;font-weight:900;" id="pickerTitle">Chọn Ứng Dụng (Box Android)</div>
+              <div style="font-size:11px;color:#94A3B8;margin-top:2px;">Tự động kiểm tra tương thích đa cửa sổ ngang Android 14</div>
+            </div>
+            <button class="chip-btn" data-action="close-app-picker" style="padding:6px 12px;">✕ Đóng</button>
+          </div>
+
+          <div style="display:flex;gap:6px;flex-wrap:wrap;" id="pickerFilterBar">
+            <button class="chip-btn active" data-action="set-picker-filter" data-filter="all">Tất cả (16)</button>
+            <button class="chip-btn" data-action="set-picker-filter" data-filter="native">App Native (13)</button>
+            <button class="chip-btn" data-action="set-picker-filter" data-filter="web">App Web (3)</button>
+          </div>
+
+          <div class="compat-warning-banner" id="compatWarningBanner"></div>
+          <div class="box-app-grid" id="boxAppGrid"></div>
+        </div>
+      </div>
+
+      <!-- TOAST -->
+      <div class="car-toast" id="carToast"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. 10 VINFAST CAR COLORS & CATALOGS
+         ===================================================================== */
+      const VINFAST_THEMES = [
+        { id: 'pearl',  name: 'Trắng Ngọc Trai', isLight: true,  bg: '#EEF2F5', pane: 'rgba(255,255,255,0.82)', strong: 'rgba(255,255,255,0.95)', ink: '#14191F', sub: '#475569', accent: '#1A6AA8', accentFg: '#FFFFFF' },
+        { id: 'black',  name: 'Đen Huyền Bí',    isLight: false, bg: '#101214', pane: 'rgba(32,35,38,0.78)',    strong: 'rgba(18,21,25,0.95)',    ink: '#F4F6F6', sub: '#9CA3AF', accent: '#3DBE8B', accentFg: '#061A12' },
+        { id: 'summer', name: 'Vàng Mùa Hè',     isLight: true,  bg: '#F2DF93', pane: 'rgba(255,251,235,0.84)', strong: 'rgba(255,252,240,0.96)', ink: '#241D07', sub: '#6B5816', accent: '#9A5B00', accentFg: '#FFFFFF' },
+        { id: 'crimson',name: 'Đỏ Mận',          isLight: false, bg: '#5C1324', pane: 'rgba(59,13,24,0.80)',    strong: 'rgba(42,8,16,0.95)',     ink: '#FFF4F2', sub: '#E7BFC6', accent: '#F5C76B', accentFg: '#281304' },
+        { id: 'sky',    name: 'Xanh Dương Nhạt', isLight: true,  bg: '#A9D2E8', pane: 'rgba(244,250,254,0.84)', strong: 'rgba(248,252,255,0.96)', ink: '#0B2331', sub: '#365C73', accent: '#0B5480', accentFg: '#FFFFFF' },
+        { id: 'forest', name: 'Xanh Rừng Sâu',   isLight: false, bg: '#193F30', pane: 'rgba(19,50,42,0.80)',    strong: 'rgba(12,34,28,0.95)',    ink: '#EFF6F1', sub: '#A9C7BA', accent: '#F0C860', accentFg: '#1D1705' },
+        { id: 'cement', name: 'Xám Xi Măng',     isLight: false, bg: '#262B33', pane: 'rgba(38,44,54,0.82)',    strong: 'rgba(24,29,36,0.95)',    ink: '#F1F5F9', sub: '#94A3B8', accent: '#38BDF8', accentFg: '#071B29' },
+        { id: 'vfblue', name: 'Xanh VinFast',    isLight: false, bg: '#0B1F3A', pane: 'rgba(18,43,78,0.82)',    strong: 'rgba(10,27,52,0.95)',    ink: '#F0F6FF', sub: '#93B4DC', accent: '#60A5FA', accentFg: '#07162B' },
+        { id: 'sunset', name: 'Cam Hoàng Hôn',   isLight: false, bg: '#441E0E', pane: 'rgba(54,23,11,0.82)',    strong: 'rgba(38,15,7,0.95)',     ink: '#FFF7ED', sub: '#DFB69C', accent: '#FB923C', accentFg: '#271003' },
+        { id: 'mint',   name: 'Xanh Bạc Hà',     isLight: true,  bg: '#CBE9E0', pane: 'rgba(244,252,249,0.85)', strong: 'rgba(248,254,252,0.96)', ink: '#0D2C26', sub: '#3B665D', accent: '#0F766E', accentFg: '#FFFFFF' }
+      ];
+
+      const DIVIDER_ANIMS = [
+        { id: 'spring',  label: 'Mượt lò xo (Spring)', desc: 'Co giãn mượt mà, thanh kéo giãn nhẹ khi chạm' },
+        { id: 'glow',    label: 'Phát sáng viền (Neon Glow)', desc: 'Thanh chia và viền tiếp giáp phát sáng rực rỡ khi kéo' },
+        { id: 'snap',    label: 'Khấc từ tính (Snap 35/50/65)', desc: 'Tự hít vào mốc 35%, 50%, 65% kèm vạch mốc' },
+        { id: 'minimal', label: 'Tối giản (Tắt hiệu ứng)', desc: 'Không glow/transition để tiết kiệm tối đa CPU/GPU' }
+      ];
+
+      const DOCK_CUSTOM_ITEMS = [
+        { id: 'weather', label: 'Thời tiết', icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M5.6 5.6l1.4 1.4M18.4 5.6L17 7M4 13a4 4 0 0 1 7.6-1.6A4.5 4.5 0 1 1 16.5 20H7.5A3.5 3.5 0 0 1 4 13z"/></svg>' },
+        { id: 'lunar', label: 'Lịch Âm', icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M13 14.5a2.5 2.5 0 1 0 2.5 2.5"/></svg>' },
+        { id: 'music', label: 'Nhạc', icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>' },
+        { id: 'box-temp', label: 'Nhiệt độ Box', icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>' },
+        { id: 'quick-map', label: 'Bản đồ nhanh', icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>' }
+      ];
+
+      const BOX_APPS = [
+        { id: 'vietmap', name: 'Vietmap Live', type: 'native', compat: true, pkg: 'vn.vietmap.live', color: '#F59E0B', short: 'VM' },
+        { id: 'wazemod', name: 'Waze Mod', type: 'native', compat: true, pkg: 'com.waze.mod', color: '#38BDF8', short: 'WZ' },
+        { id: 'gmaps', name: 'Google Maps', type: 'native', compat: true, pkg: 'com.google.android.apps.maps', color: '#3B82F6', short: 'GM' },
+        { id: 'gofa', name: 'GOFA', type: 'native', compat: true, pkg: 'vn.gofa.map', color: '#10B981', short: 'GF' },
+        { id: 'ytrev', name: 'YouTube ReVanced', type: 'native', compat: true, pkg: 'app.revanced.youtube', color: '#EF4444', short: 'YT' },
+        { id: 'spotify', name: 'Spotify', type: 'native', compat: true, pkg: 'com.spotify.music', color: '#22C55E', short: 'SP' },
+        { id: 'zing', name: 'Zing MP3', type: 'native', compat: true, pkg: 'com.zing.mp3', color: '#8B5CF6', short: 'ZM' },
+        { id: 'chrome', name: 'Chrome', type: 'native', compat: true, pkg: 'com.android.chrome', color: '#0EA5E9', short: 'CH' },
+        { id: 'web3d', name: 'Bản đồ 3D Web', type: 'web', compat: true, pkg: 'WebView · EV 3D Map', color: '#14B8A6', short: '3D' },
+        { id: 'webyt', name: 'YouTube Web', type: 'web', compat: true, pkg: 'WebView · m.youtube.com', color: '#DC2626', short: 'YW' },
+        { id: 'webgm', name: 'Google Maps Web', type: 'web', compat: true, pkg: 'WebView · maps.google.com', color: '#60A5FA', short: 'GW' },
+        { id: 'sys_set', name: 'Cài đặt hệ thống', type: 'native', compat: false, reason: 'System Settings khóa chia khung trên ROM Carlinkit', pkg: 'com.android.settings', color: '#64748B', short: '⚙' },
+        { id: 'dashcam', name: 'Camera / Dashcam', type: 'native', compat: false, reason: 'Yêu cầu toàn màn hình phần cứng để ghi hình', pkg: 'com.carlinkit.dvr', color: '#475569', short: '📷' },
+        { id: 'vneid', name: 'VNeID / Ngân hàng', type: 'native', compat: false, reason: 'Chặn đa cửa sổ (FLAG_SECURE) vì bảo mật', pkg: 'com.vnid', color: '#DC2626', short: '🛡' },
+        { id: 'tiktok', name: 'TikTok', type: 'native', compat: false, reason: 'Chỉ hỗ trợ màn hình dọc, vỡ bố cục ngang trên xe', pkg: 'com.ss.android.ugc.trill', color: '#111827', short: 'TT' },
+        { id: 'files', name: 'Quản lý tệp', type: 'native', compat: false, reason: 'Không phù hợp thao tác khi đang lái xe', pkg: 'com.android.documentsui', color: '#D97706', short: '📁' }
+      ];
+
+      const WEB_APPS = [
+        { id: 'webyt', name: 'YouTube Web' },
+        { id: 'web3d', name: 'Bản đồ 3D Web' },
+        { id: 'webgm', name: 'Google Maps Web' },
+        { id: 'webevc', name: 'Trạm sạc EV' }
+      ];
+
+      const WIDGET_TYPES = [
+        { id: 'traffic-alert', label: 'Cảnh báo giao thông (Waze / GOFA)' },
+        { id: 'lunar-block', label: 'Tờ Lịch Âm (Lịch Block)' },
+        { id: 'weather-quick', label: 'Thời tiết nhanh' },
+        { id: 'media-session', label: 'Nhạc (MediaSession)' },
+        { id: 'box-temp', label: 'Nhiệt độ Box' }
+      ];
+
+      const MUSIC_SOURCES = {
+        usb: {
+          label: 'USB / Bộ nhớ Box',
+          badge: 'USB FLAC',
+          tracks: [
+            { title: 'Saigon Night FLAC 24-bit', artist: 'USB Lossless · Folder 01', dur: '04:12', sec: 252, bg: 'linear-gradient(135deg,#B45309,#F59E0B)' },
+            { title: 'Đêm Thành Phố (Acoustic)', artist: 'Bộ nhớ Box · MP3 320kbps', dur: '03:48', sec: 228, bg: 'linear-gradient(135deg,#0F766E,#14B8A6)' },
+            { title: 'Cao Tốc Long Thành Chill', artist: 'USB · Car Bass Mix', dur: '05:10', sec: 310, bg: 'linear-gradient(135deg,#7C2D12,#EA580C)' }
+          ]
+        },
+        bt: {
+          label: 'Phone BT (A2DP)',
+          badge: 'Phone BT',
+          tracks: [
+            { title: 'Shape of You', artist: 'Ed Sheeran · Bluetooth A2DP', dur: '03:53', sec: 233, bg: 'linear-gradient(135deg,#0284C7,#38BDF8)' },
+            { title: 'Blinding Lights', artist: 'The Weeknd · Bluetooth A2DP', dur: '03:20', sec: 200, bg: 'linear-gradient(135deg,#991B1B,#EF4444)' },
+            { title: 'Blue', artist: 'Yung Kai · Bluetooth A2DP', dur: '03:18', sec: 198, bg: 'linear-gradient(135deg,#1D4ED8,#60A5FA)' }
+          ]
+        },
+        session: {
+          label: 'Đang phát hệ thống (MediaSession)',
+          badge: 'MediaSession',
+          tracks: [
+            { title: 'Late Night Drive Mix', artist: 'Spotify (Đang chạy nền)', dur: '03:45', sec: 225, bg: 'linear-gradient(135deg,#047857,#10B981)' },
+            { title: 'Tuyển Tập Nhạc Lái Xe 2026', artist: 'YouTube ReVanced (Nền)', dur: '04:30', sec: 270, bg: 'linear-gradient(135deg,#991B1B,#F43F5E)' },
+            { title: 'V-Pop Acoustic Chill', artist: 'Zing MP3 (Đang chạy nền)', dur: '03:55', sec: 235, bg: 'linear-gradient(135deg,#5B21B6,#8B5CF6)' }
+          ]
+        }
+      };
+
+      const WEATHER_7D = [
+        { day: 'Hôm nay', full: 'Chủ Nhật, 27/12/2026', temp: 29, low: 25, high: 32, rain: '10%', desc: 'Ít mây · Mát mẻ', hum: '64%', wind: '14 km/h', aqi: '42 Tốt' },
+        { day: 'Thứ 2', full: 'Thứ Hai, 28/12/2026', temp: 31, low: 25, high: 33, rain: '5%', desc: 'Nắng ráo', hum: '58%', wind: '12 km/h', aqi: '38 Tốt' },
+        { day: 'Thứ 3', full: 'Thứ Ba, 29/12/2026', temp: 30, low: 24, high: 32, rain: '15%', desc: 'Mây rải rác', hum: '62%', wind: '15 km/h', aqi: '45 Tốt' },
+        { day: 'Thứ 4', full: 'Thứ Tư, 30/12/2026', temp: 28, low: 24, high: 30, rain: '45%', desc: 'Mưa nhẹ chiều', hum: '76%', wind: '18 km/h', aqi: '32 Tốt' },
+        { day: 'Thứ 5', full: 'Thứ Năm, 31/12/2026', temp: 30, low: 25, high: 32, rain: '10%', desc: 'Ít mây', hum: '60%', wind: '13 km/h', aqi: '40 Tốt' },
+        { day: 'Thứ 6', full: 'Thứ Sáu, 01/01/2027', temp: 31, low: 25, high: 33, rain: '5%', desc: 'Nắng đẹp', hum: '55%', wind: '11 km/h', aqi: '36 Tốt' },
+        { day: 'Thứ 7', full: 'Thứ Bảy, 02/01/2027', temp: 29, low: 24, high: 31, rain: '20%', desc: 'Mây thay đổi', hum: '66%', wind: '16 km/h', aqi: '44 Tốt' }
+      ];
+
+      const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
+      const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
+      const WEEKDAYS_FULL = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      const GOOD_HOURS = ['Tý (23–1h), Sửu (1–3h), Mão (5–7h)', 'Dần (3–5h), Thìn (7–9h), Tỵ (9–11h)', 'Tỵ (9–11h), Thân (15–17h), Dậu (17–19h)', 'Sửu (1–3h), Thìn (7–9h), Ngọ (11–13h)'];
+
+      function getLunarInfoForDate(year, month, day) {
+        const base = new Date(2026, 11, 27);
+        const target = new Date(year, month - 1, day);
+        const diff = Math.round((target - base) / 86400000);
+        let lDay = 19 + diff, lMonth = 11;
+        while (lDay > 30) { lDay -= 30; lMonth = lMonth === 12 ? 1 : lMonth + 1; }
+        while (lDay < 1) { lDay += 30; lMonth = lMonth === 1 ? 12 : lMonth - 1; }
+        const canIdx = ((1 + diff) % 10 + 10) % 10;
+        const chiIdx = ((11 + diff) % 12 + 12) % 12;
+        return {
+          solarDay: day, solarMonth: month, solarYear: year,
+          weekday: WEEKDAYS_FULL[target.getDay()],
+          lunarDay: lDay, lunarMonth: lMonth,
+          lunarLabel: lDay === 1 ? ('1/' + lMonth) : String(lDay),
+          canChiDay: CAN[canIdx] + ' ' + CHI[chiIdx],
+          canChiMonth: lMonth === 11 ? 'Canh Tý' : (lMonth === 12 ? 'Tân Sửu' : 'Kỷ Hợi'),
+          canChiYear: 'Bính Ngọ',
+          hoangDao: GOOD_HOURS[((diff % 4) + 4) % 4],
+          isHoangDao: ((day + month) % 2 === 1),
+          toMung1: lDay === 1 ? 0 : (31 - lDay),
+          toRam: lDay <= 15 ? (15 - lDay) : (45 - lDay)
+        };
+      }
+
+      const SWC_SINGLE_OPTS = ['Lùi bài (Prev)', 'Qua bài (Next)', 'Đổi Widget Trên', 'Không làm gì'];
+      const SWC_DOUBLE_OPTS = ['Phát nhạc (Play)', 'Tạm dừng (Pause)', 'Phát / Tạm dừng', 'Bật / Ẩn Phím nổi', 'Đảo 2 App Trái ↔ Phải', 'Về Home'];
+
+      /* =====================================================================
+         2. APPLICATION STATE
+         ===================================================================== */
+      const state = {
+        view: 'home', // home | dual-native | dual-web | weather | lunar | music | settings
+        ratio: 'wide',
+        themeId: 'black', // Default: Đen Huyền Bí
+        dividerAnim: 'spring', // spring | glow | snap | minimal
+        modePopupOpen: false,
+        dockPopupOpen: false,
+        pinnedDockIcons: ['weather', 'lunar', 'music'],
+
+        // Traffic Alert Widget
+        alertWidgetOpt: 'opt1', // opt1 | opt2 | opt3
+        scenario: 'normal', // normal | overspeed | redlight | avgzone | camturn | gpsonly
+        dataSourceMode: 'auto', // auto | waze | gofa | none
+
+        // App Picker Modal
+        appPickerOpen: false,
+        pickerTarget: 'home',
+        pickerFilter: 'all',
+        compatWarning: '',
+
+        // Telemetry
+        cpuTemp: 46.2,
+        mainAppId: 'vietmap',
+        topWidget: 'traffic-alert',
+        bottomWidget: 'lunar-block',
+
+        // Lunar Page
+        calYear: 2026, calMonth: 12, calSelectedDay: 27,
+
+        // Weather
+        tempUnit: 'C', selectedWeatherDay: 0,
+
+        // Music
+        musicSource: 'session', trackIdx: 0, playing: true, progressSec: 84, volume: 65,
+
+        // Settings
+        settingsCat: 'theme', // theme | alert-src | wheel | home-dock | quickball
+        selectedWheelBtn: 'next',
+        lockedMsg: '',
+        swcDelayMs: 380,
+        swcMap: { prev1: 'Lùi bài (Prev)', prev2: 'Tạm dừng (Pause)', next1: 'Qua bài (Next)', next2: 'Phát nhạc (Play)' },
+        swcSnifferLog: 'Sẵn sàng nhận tín hiệu vô lăng (< / >)...',
+        autoSaveStatus: 'idle', autoSaveSec: 0, autoSaveLabel: '',
+
+        // Dual Native & Dual Web
+        dualLeftApp: 'vietmap',
+        dualRightApp: 'ytrev',
+        dualNativeRatio: 50,
+        dualWebLeft: 'webyt',
+        dualWebRight: 'web3d',
+        dualWebRatio: 50,
+        qbOpacity: 55,
+        qbStyle: 'bubble',
+        qbSide: 'left',
+        qbOpen: false,
+        qbTopPct: 54
+      };
+
+      let toastTimer = null, autoSaveInterval = null, badgeHideTimer = null;
+      let swcLastDir = null, swcTapCount = 0, swcTimer = null;
+
+      /* =====================================================================
+         3. HELPERS & THEME ENGINE
+         ===================================================================== */
+      function hexToRgba(hex, a) {
+        const c = hex.replace('#', '');
+        return 'rgba(' + parseInt(c.slice(0, 2), 16) + ',' + parseInt(c.slice(2, 4), 16) + ',' + parseInt(c.slice(4, 6), 16) + ',' + a + ')';
+      }
+      function fmtTime(sec) { return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); }
+      function fmtTemp(c) { return state.tempUnit === 'C' ? c + '°C' : Math.round(c * 1.8 + 32) + '°F'; }
+      function getBoxApp(id) { return BOX_APPS.find(function (a) { return a.id === id; }) || BOX_APPS[0]; }
+      function getCurrentTrack() { const l = MUSIC_SOURCES[state.musicSource].tracks; return l[state.trackIdx % l.length]; }
+      function showToast(msg) {
+        const el = document.getElementById('carToast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+      }
+
+      function applyVinFastTheme() {
+        const t = VINFAST_THEMES.find(function (x) { return x.id === state.themeId; }) || VINFAST_THEMES[1];
+        const root = document.documentElement;
+        const glowA = hexToRgba(t.accent, t.isLight ? 0.16 : 0.24);
+        const bgStyle = 'radial-gradient(circle at 82% 76%, ' + glowA + ' 0%, transparent 56%), ' +
+                        'radial-gradient(circle at 18% 18%, ' + hexToRgba(t.accent, 0.12) + ' 0%, transparent 48%), ' + t.bg;
+        root.style.setProperty('--scr-bg', bgStyle);
+        root.style.setProperty('--card-bg', t.pane);
+        root.style.setProperty('--card-bg-strong', t.strong);
+        root.style.setProperty('--card-text', t.ink);
+        root.style.setProperty('--card-sub', t.sub);
+        root.style.setProperty('--accent', t.accent);
+        root.style.setProperty('--accent-fg', t.accentFg);
+        root.style.setProperty('--accent-soft', hexToRgba(t.accent, 0.18));
+        root.style.setProperty('--accent-glow', hexToRgba(t.accent, 0.45));
+        root.style.setProperty('--card-border', t.isLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(255, 255, 255, 0.14)');
+        root.style.setProperty('--sub-pill', t.isLight ? 'rgba(15, 23, 42, 0.06)' : 'rgba(255, 255, 255, 0.08)');
+        root.style.setProperty('--track-bg', t.isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.14)');
+        root.style.setProperty('--shadow-glass', t.isLight
+          ? '0 10px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9)'
+          : '0 14px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14)');
+        root.style.setProperty('--qb-opacity', (state.qbOpacity / 100).toFixed(2));
+      }
+
+      function triggerAutoSave(label) {
+        clearInterval(autoSaveInterval);
+        state.autoSaveStatus = 'counting';
+        state.autoSaveSec = 3;
+        state.autoSaveLabel = label;
+        updateAutoSaveUI();
+        autoSaveInterval = setInterval(function () {
+          state.autoSaveSec--;
+          if (state.autoSaveSec <= 0) {
+            clearInterval(autoSaveInterval);
+            state.autoSaveStatus = 'saved';
+            updateAutoSaveUI();
+            showToast('✓ Đã tự động lưu ' + state.autoSaveLabel + '!');
+          } else {
+            updateAutoSaveUI();
+          }
+        }, 1000);
+      }
+
+      function updateAutoSaveUI() {
+        const box = document.getElementById('autoSaveBox');
+        const txt = document.getElementById('autoSaveText');
+        const fill = document.getElementById('autoSaveFill');
+        if (!box || !txt || !fill) return;
+        box.className = 'autosave-bar-wrap ' + state.autoSaveStatus;
+        if (state.autoSaveStatus === 'counting') {
+          txt.textContent = '⏳ Đang tự lưu sau ' + state.autoSaveSec + 's...';
+          fill.style.width = ((4 - state.autoSaveSec) / 3 * 100) + '%';
+        } else if (state.autoSaveStatus === 'saved') {
+          txt.textContent = '✓ Đã tự động lưu!';
+          fill.style.width = '100%';
+        } else {
+          txt.textContent = '● Mọi thay đổi sẽ tự động lưu sau 3 giây';
+          fill.style.width = '0%';
+        }
+      }
+
+      /* =====================================================================
+         4. TRAFFIC SCENARIO DATA & CRISP SVG ICONS
+         ===================================================================== */
+      function getScenarioData() {
+        const forceGps = state.scenario === 'gpsonly' || state.dataSourceMode === 'none';
+        const srcBadge = forceGps
+          ? { cls: 'gps', text: '● GPS' }
+          : (state.dataSourceMode === 'gofa' ? { cls: 'gofa', text: '● GOFA' } : { cls: 'waze', text: '● Waze' });
+
+        if (forceGps) {
+          return {
+            isGpsOnly: true, srcBadge: srcBadge, speed: 56, limit: 0, overspeed: false,
+            street: 'Mai Chí Thọ · An Khánh, TP.HCM', coords: '10.7882° N, 106.7405° E'
+          };
+        }
+        const map = {
+          normal:    { speed: 58, limit: 60, overspeed: false, alertType: 'none',     alertTitle: 'Đường thông thoáng',      alertDist: '',       barPct: 0,  turn: '↱ 600 m', street: 'Mai Chí Thọ', eta: '20:54', lanes: [0, 1, 1, 0] },
+          overspeed: { speed: 74, limit: 60, overspeed: true,  alertType: 'over',     alertTitle: 'Vượt quá tốc độ +14 km/h', alertDist: 'Giảm ga', barPct: 100, turn: '↑ 1.2 km', street: 'Võ Nguyên Giáp', eta: '20:50', lanes: [0, 1, 1, 0] },
+          redlight:  { speed: 52, limit: 60, overspeed: false, alertType: 'redlight', alertTitle: 'Camera đèn đỏ phía trước', alertDist: '180 m',  barPct: 72, turn: '↑ 180 m', street: 'Ngã tư Trần Não', eta: '20:55', lanes: [0, 1, 1, 0] },
+          avgzone:   { speed: 61, limit: 60, overspeed: false, alertType: 'avgzone',  alertTitle: 'Đo tốc độ trung bình',     alertDist: 'Còn 1.2 km', avgRec: 'Khuyên ≤ 58 km/h', barPct: 48, turn: '↑ 2.4 km', street: 'Hầm Thủ Thiêm', eta: '20:56', lanes: [1, 1, 0, 0] },
+          camturn:   { speed: 59, limit: 60, overspeed: false, alertType: 'speedcam', alertTitle: 'Camera phạt nguội',        alertDist: '320 m',  barPct: 58, turn: '↱ 250 m', street: 'Rẽ phải Mai Chí Thọ', eta: '20:52', lanes: [0, 0, 1, 1] }
+        };
+        const d = map[state.scenario] || map.normal;
+        return Object.assign({ isGpsOnly: false, srcBadge: srcBadge }, d);
+      }
+
+      function renderAlertSvg(type, size) {
+        const s = size || 58;
+        if (type === 'redlight') {
+          return (
+            '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' +
+              '<rect x="18" y="6" width="28" height="52" rx="10" fill="#1E293B" stroke="#EF4444" stroke-width="3"/>' +
+              '<circle class="redlight-lamp" cx="32" cy="18" r="6.5" fill="#EF4444"/>' +
+              '<circle cx="32" cy="32" r="5.5" fill="#F59E0B" opacity="0.35"/>' +
+              '<circle cx="32" cy="46" r="5.5" fill="#10B981" opacity="0.3"/>' +
+            '</svg>'
+          );
+        }
+        if (type === 'speedcam') {
+          return (
+            '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' +
+              '<circle cx="32" cy="32" r="28" fill="#FEF3C7" stroke="#F59E0B" stroke-width="5"/>' +
+              '<rect x="16" y="24" width="24" height="16" rx="4" fill="#1E293B"/>' +
+              '<polygon points="40,28 50,23 50,41 40,36" fill="#1E293B"/>' +
+              '<circle cx="28" cy="32" r="4.5" fill="#38BDF8"/>' +
+            '</svg>'
+          );
+        }
+        if (type === 'avgzone') {
+          return (
+            '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' +
+              '<rect x="6" y="10" width="52" height="44" rx="12" fill="#0EA5E9" stroke="#E0F2FE" stroke-width="3"/>' +
+              '<text x="32" y="30" text-anchor="middle" fill="#FFF" font-size="13" font-weight="900">AVG</text>' +
+              '<text x="32" y="45" text-anchor="middle" fill="#E0F2FE" font-size="10" font-weight="800">KM/H</text>' +
+            '</svg>'
+          );
+        }
+        if (type === 'over') {
+          return (
+            '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' +
+              '<polygon points="32,8 58,54 6,54" fill="#FEE2E2" stroke="#EF4444" stroke-width="5" stroke-linejoin="round"/>' +
+              '<text x="32" y="46" text-anchor="middle" fill="#DC2626" font-size="26" font-weight="900">!</text>' +
+            '</svg>'
+          );
+        }
+        return (
+          '<svg width="' + s + '" height="' + s + '" viewBox="0 0 64 64">' +
+            '<circle cx="32" cy="32" r="26" fill="rgba(16,185,129,0.16)" stroke="#10B981" stroke-width="4"/>' +
+            '<path d="M21 33 L29 41 L44 24" fill="none" stroke="#10B981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</svg>'
+        );
+      }
+
+      /* =====================================================================
+         5. TRAFFIC ALERT WIDGET (3 OPTIONS + GPS FALLBACK)
+         ===================================================================== */
+      function renderTrafficAlertWidget(slotName) {
+        const d = getScenarioData();
+
+        // Fallback: Chưa cài Waze Mod / GOFA -> GPS Thuần
+        if (d.isGpsOnly) {
+          return (
+            '<div class="g-card widget-card">' +
+              '<div class="widget-head">' +
+                '<span class="src-badge gps">● GPS Thuần</span>' +
+                '<button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '" title="Đổi Widget">⇄</button>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">' +
+                '<div>' +
+                  '<div class="tabular" style="font-size:52px;font-weight:900;line-height:0.95;letter-spacing:-0.04em;">' + d.speed + '</div>' +
+                  '<div style="font-size:11px;font-weight:800;color:var(--accent);margin-top:3px;">KM/H · GPS TRỰC TIẾP</div>' +
+                '</div>' +
+                '<div style="text-align:right;font-size:11px;color:var(--card-sub);line-height:1.45;">' +
+                  '<div style="font-weight:800;color:var(--card-text);font-size:12px;">' + d.street + '</div>' +
+                  '<div class="mono" style="font-size:10px;">' + d.coords + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<button class="chip-btn" style="width:100%;text-align:center;padding:7px 10px;" data-action="open-alert-settings">' +
+                'Chưa cài Waze / GOFA · Thiết lập nguồn ›' +
+              '</button>' +
+            '</div>'
+          );
+        }
+
+        const cardCls = d.overspeed ? ' alert-overspeed' : (d.alertType === 'redlight' ? ' alert-redlight' : '');
+        const stripCls = d.overspeed || d.alertType === 'redlight' ? 'danger' : (d.alertType === 'speedcam' ? 'amber' : (d.alertType === 'avgzone' ? 'cyan' : ''));
+
+        // OPTION 1: Biển báo Cỡ Đại
+        if (state.alertWidgetOpt === 'opt1') {
+          const arcColor = d.overspeed ? '#EF4444' : '#10B981';
+          const dashOff = Math.round(138 * (1 - Math.min(1, d.speed / 100)));
+          return (
+            '<div class="g-card widget-card' + cardCls + '">' +
+              '<div class="widget-head">' +
+                '<span class="src-badge ' + d.srcBadge.cls + '">' + d.srcBadge.text + '</span>' +
+                '<button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '" title="Đổi Widget">⇄</button>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<div style="position:relative;width:82px;height:70px;display:flex;align-items:center;justify-content:center;">' +
+                  '<svg width="82" height="70" viewBox="0 0 88 74">' +
+                    '<path d="M12 62 A34 34 0 1 1 76 62" fill="none" stroke="var(--track-bg)" stroke-width="7" stroke-linecap="round"/>' +
+                    '<path d="M12 62 A34 34 0 1 1 76 62" fill="none" stroke="' + arcColor + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="138" stroke-dashoffset="' + dashOff + '"/>' +
+                  '</svg>' +
+                  '<div style="position:absolute;bottom:5px;text-align:center;line-height:1;">' +
+                    '<div class="tabular" style="font-size:26px;font-weight:900;color:' + (d.overspeed ? '#EF4444' : 'var(--card-text)') + ';">' + d.speed + '</div>' +
+                    '<div style="font-size:8.5px;font-weight:800;color:var(--card-sub);">KM/H</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="vn-limit-big tabular">' + d.limit + '</div>' +
+                renderAlertSvg(d.alertType, 60) +
+              '</div>' +
+              '<div class="alert-strip ' + stripCls + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:800;">' +
+                  '<span>' + d.alertTitle + '</span>' +
+                  '<span class="tabular" style="color:' + (d.overspeed || d.alertType === 'redlight' ? '#FCA5A5' : 'var(--accent)') + ';">' + (d.avgRec || d.alertDist || 'OK') + '</span>' +
+                '</div>' +
+                (d.barPct > 0 ? '<div class="scrubber"><div class="scrubber-fill" style="width:' + d.barPct + '%;background:' + (d.overspeed || d.alertType === 'redlight' ? '#EF4444' : 'var(--accent)') + ';"></div></div>' : '') +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // OPTION 2: Dẫn đường & Làn (Full Waze Route)
+        if (state.alertWidgetOpt === 'opt2') {
+          const arrows = ['↰', '↑', '↑', '↱'];
+          const laneHtml = d.lanes.map(function (on, idx) {
+            return '<span class="lane-arrow' + (on ? ' active' : '') + '">' + arrows[idx] + '</span>';
+          }).join('');
+
+          return (
+            '<div class="g-card widget-card' + cardCls + '">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--card-border);">' +
+                '<div style="min-width:0;">' +
+                  '<div style="font-size:15px;font-weight:900;color:var(--accent);">' + d.turn + ' · ' + d.street + '</div>' +
+                  '<div style="display:flex;align-items:center;gap:8px;margin-top:3px;">' +
+                    '<div class="lane-strip">' + laneHtml + '</div>' +
+                    '<span class="tabular" style="font-size:10.5px;font-weight:800;color:var(--card-sub);">ETA ' + d.eta + '</span>' +
+                  '</div>' +
+                '</div>' +
+                '<button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '" title="Đổi Widget">⇄</button>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+                '<div>' +
+                  '<span class="tabular" style="font-size:36px;font-weight:900;line-height:1;color:' + (d.overspeed ? '#EF4444' : 'var(--card-text)') + ';">' + d.speed + '</span>' +
+                  '<span style="font-size:10px;font-weight:800;color:var(--card-sub);margin-left:3px;">km/h</span>' +
+                  '<div style="margin-top:3px;"><span class="src-badge ' + d.srcBadge.cls + '">' + d.srcBadge.text + '</span></div>' +
+                '</div>' +
+                '<div class="vn-limit-md tabular">' + d.limit + '</div>' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  renderAlertSvg(d.alertType, 48) +
+                  '<div style="font-size:10.5px;font-weight:800;max-width:96px;line-height:1.25;">' + d.alertTitle + (d.alertDist ? '<div style="color:var(--accent);">' + d.alertDist + '</div>' : '') + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+
+        // OPTION 3: Tối giản HUD (Big Speed & Alert)
+        return (
+          '<div class="g-card widget-card' + cardCls + '">' +
+            '<div class="widget-head">' +
+              '<span class="src-badge ' + d.srcBadge.cls + '">' + d.srcBadge.text + '</span>' +
+              '<button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '" title="Đổi Widget">⇄</button>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+              '<div>' +
+                '<div class="tabular" style="font-size:62px;font-weight:900;line-height:0.9;letter-spacing:-0.05em;color:' + (d.overspeed ? '#EF4444' : 'var(--card-text)') + ';">' + d.speed + '</div>' +
+                '<div style="font-size:10.5px;font-weight:800;color:var(--card-sub);margin-top:3px;">KM/H ' + (d.overspeed ? '· VƯỢT TỐC ĐỘ!' : '· ' + d.street) + '</div>' +
+              '</div>' +
+              '<div class="vn-limit-big tabular" style="width:74px;height:74px;font-size:30px;">' + d.limit + '</div>' +
+            '</div>' +
+            '<div class="alert-strip ' + stripCls + '" style="flex-direction:row;align-items:center;justify-content:space-between;">' +
+              '<span style="font-size:11.5px;font-weight:900;">' + d.alertTitle + '</span>' +
+              '<span class="tabular" style="font-size:11px;font-weight:900;color:var(--accent);">' + (d.avgRec || d.alertDist || 'An toàn') + '</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      /* =====================================================================
+         6. MENUBAR & STATUS BAR
+         ===================================================================== */
+      function renderMenubar() {
+        const isMulti = state.view === 'dual-native' || state.view === 'dual-web';
+        const middleHtml = state.pinnedDockIcons.map(function (id) {
+          const item = DOCK_CUSTOM_ITEMS.find(function (d) { return d.id === id; });
+          if (!item) return '';
+          const act = state.view === id;
+          return '<button class="pill-nav-btn' + (act ? ' active' : '') + '" data-nav="' + id + '" title="' + item.label + '">' + item.icon + '</button>';
+        }).join('');
+
+        document.getElementById('pillMenu').innerHTML =
+          '<button class="pill-nav-btn' + (state.view === 'home' ? ' active' : '') + '" data-nav="home" title="Home">' +
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1v-9.5z"/></svg>' +
+          '</button>' +
+          '<button class="pill-nav-btn' + (isMulti || state.modePopupOpen ? ' active' : '') + '" data-nav="modes" title="Đa nhiệm">' +
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="12" y1="4" x2="12" y2="20"/></svg>' +
+          '</button>' +
+          (middleHtml ? '<div class="pill-divider"></div>' + middleHtml : '') +
+          '<div class="pill-divider"></div>' +
+          '<button class="pill-nav-btn' + (state.view === 'settings' ? ' active' : '') + '" data-nav="settings" title="Cài đặt">' +
+            '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' +
+          '</button>' +
+          '<button class="pill-nav-btn add-btn' + (state.dockPopupOpen ? ' active' : '') + '" data-nav="dock-edit" title="Tùy chỉnh thanh Menu">+</button>';
+
+        document.getElementById('dockEditList').innerHTML = DOCK_CUSTOM_ITEMS.map(function (item) {
+          const checked = state.pinnedDockIcons.indexOf(item.id) >= 0;
+          return '<div class="dock-check-row" data-action="toggle-dock-icon" data-id="' + item.id + '">' +
+            '<span style="display:inline-flex;align-items:center;gap:8px;">' + item.icon + '<span>' + item.label + '</span></span>' +
+            '<span class="dock-check-box' + (checked ? ' checked' : '') + '">' + (checked ? '✓' : '') + '</span></div>';
+        }).join('');
+
+        document.getElementById('modePopup').classList.toggle('open', state.modePopupOpen);
+        document.getElementById('dockEditPopup').classList.toggle('open', state.dockPopupOpen);
+        document.querySelectorAll('#modePopup .mode-opt').forEach(function (opt) {
+          opt.classList.toggle('active', opt.dataset.view === state.view);
+        });
+      }
+
+      function updateStatusBar() {
+        const labels = { home: '• Home', 'dual-native': '• Dual Native', 'dual-web': '• Dual Web', lunar: '• Lịch Âm', weather: '• Thời tiết', music: '• Nhạc', settings: '• Cài đặt' };
+        document.getElementById('activeModePill').textContent = labels[state.view] || '• Home';
+        document.getElementById('topSwapBtn').classList.toggle('show', state.view === 'dual-native' || state.view === 'dual-web');
+      }
+
+      /* =====================================================================
+         7. OTHER WIDGETS & APP PREVIEWS
+         ===================================================================== */
+      function renderAppPreview(appId) {
+        const app = getBoxApp(appId);
+        if (appId === 'vietmap' || appId === 'web3d' || appId === 'gofa') {
+          return (
+            '<div style="flex:1;position:relative;background:#0D131F;overflow:hidden;display:flex;flex-direction:column;">' +
+              '<svg viewBox="0 0 640 420" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">' +
+                '<rect width="640" height="420" fill="#0D131F"/>' +
+                '<polygon points="240,0 400,0 590,420 50,420" fill="#182233"/>' +
+                '<line x1="320" y1="0" x2="320" y2="420" stroke="' + getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() + '" stroke-width="5" stroke-dasharray="20,16"/>' +
+                '<rect x="36" y="74" width="110" height="86" rx="8" fill="#141C2B" stroke="#25324A"/>' +
+                '<rect x="494" y="92" width="112" height="96" rx="8" fill="#141C2B" stroke="#25324A"/>' +
+                '<polygon points="320,275 294,335 320,320 346,335" fill="' + getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() + '"/>' +
+              '</svg>' +
+              '<div style="position:absolute;bottom:12px;left:12px;right:12px;background:rgba(14,19,30,0.88);border:1px solid rgba(255,255,255,0.16);border-radius:14px;padding:9px 13px;color:#F8FAFC;">' +
+                '<div style="font-size:10px;font-weight:800;color:var(--accent);">' + app.name.toUpperCase() + ' · MAI CHÍ THỌ, AN KHÁNH</div>' +
+                '<div style="font-size:13px;font-weight:900;margin-top:2px;">↱ 600 m · Rẽ phải hướng Cầu Ba Son · ETA 20:54</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        if (appId === 'ytrev' || appId === 'webyt') {
+          return (
+            '<div style="flex:1;background:#0B0E14;color:#F8FAFC;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;gap:10px;">' +
+              '<div style="width:100%;max-width:400px;aspect-ratio:16/9;border-radius:16px;background:linear-gradient(135deg,#7F1D1D,#EF4444);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(255,255,255,0.2);">' +
+                '<span style="font-size:32px;">▶</span>' +
+                '<div style="font-size:14.5px;font-weight:900;">' + app.name + '</div>' +
+                '<div style="font-size:11px;opacity:0.86;">1080p60 · Không quảng cáo</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        return (
+          '<div style="flex:1;background:#E5ECF4;color:#0F172A;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:20px;gap:10px;">' +
+            '<div style="width:54px;height:54px;border-radius:16px;background:' + app.color + ';color:#FFF;font-size:19px;font-weight:900;display:flex;align-items:center;justify-content:center;">' + app.short + '</div>' +
+            '<div style="font-size:17px;font-weight:900;">' + app.name + '</div>' +
+            '<div class="mono" style="font-size:11px;color:#475569;">' + app.pkg + '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderWidgetSlot(slotName, widgetType) {
+        if (widgetType === 'traffic-alert') return renderTrafficAlertWidget(slotName);
+        if (widgetType === 'lunar-block') {
+          return (
+            '<div class="g-card lunar-block-card" data-action="pick-view" data-view="lunar" title="Bấm mở Trang Lịch Âm">' +
+              '<div class="lunar-block-top">' +
+                '<span style="font-size:10px;font-weight:900;letter-spacing:0.05em;">THÁNG 12 · 2026</span>' +
+                '<div class="lunar-rings"><span class="lunar-ring"></span><span class="lunar-ring"></span></div>' +
+                '<div style="display:flex;align-items:center;gap:6px;">' +
+                  '<span style="font-size:10px;font-weight:900;">CHỦ NHẬT</span>' +
+                  '<button class="widget-swap-btn" style="width:22px;height:22px;background:rgba(0,0,0,0.28);border-color:rgba(255,255,255,0.42);color:#FFF;" data-action="cycle-widget" data-slot="' + slotName + '" title="Đổi Widget">⇄</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="lunar-block-body">' +
+                '<div class="lunar-main-row">' +
+                  '<div class="lunar-big-day tabular">27</div>' +
+                  '<div class="lunar-right-card">' +
+                    '<div class="tabular" style="font-size:15px;font-weight:900;color:var(--accent);">19 / 11 ÂL</div>' +
+                    '<div style="font-size:10.5px;font-weight:800;margin-top:2px;">Năm Bính Ngọ</div>' +
+                    '<div style="font-size:10px;color:var(--card-sub);font-weight:700;">Ngày Ất Hợi</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="lunar-footer-strip">' +
+                  '<span>✦ Hoàng Đạo · Tý, Sửu</span>' +
+                  '<span style="background:var(--accent-soft);color:var(--accent);padding:2px 7px;border-radius:99px;font-weight:900;">Mùng 1: 12n</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        if (widgetType === 'weather-quick') {
+          return (
+            '<div class="g-card widget-card" style="cursor:pointer;" data-action="pick-view" data-view="weather">' +
+              '<div class="widget-head"><span style="font-size:11px;font-weight:800;color:var(--accent);">THỜI TIẾT NHANH</span><button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '">⇄</button></div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;"><div><div class="tabular" style="font-size:38px;font-weight:900;line-height:1;">' + fmtTemp(29) + '</div><div style="font-size:11px;color:var(--card-sub);font-weight:700;margin-top:4px;">Ít mây · An Khánh, TP.HCM</div></div><span style="font-size:38px;">⛅</span></div>' +
+              '<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--card-sub);font-weight:700;"><span>Độ ẩm 64% · Gió 14 km/h</span><span style="color:var(--accent);">7 ngày ›</span></div>' +
+            '</div>'
+          );
+        }
+        if (widgetType === 'media-session') {
+          const track = getCurrentTrack(), src = MUSIC_SOURCES[state.musicSource];
+          const pct = Math.min(100, Math.round((state.progressSec / track.sec) * 100));
+          return (
+            '<div class="g-card widget-card">' +
+              '<div class="widget-head"><span class="chip-btn active" data-action="pick-view" data-view="music">♫ ' + src.badge + '</span><button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '">⇄</button></div>' +
+              '<div style="display:flex;align-items:center;gap:10px;cursor:pointer;" data-action="pick-view" data-view="music">' +
+                '<div style="width:40px;height:40px;border-radius:10px;background:' + track.bg + ';display:flex;align-items:center;justify-content:center;color:#FFF;font-weight:900;flex-shrink:0;">♫</div>' +
+                '<div style="min-width:0;"><div style="font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + track.title + '</div><div style="font-size:10.5px;color:var(--card-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + track.artist + '</div></div>' +
+              '</div>' +
+              '<div><div class="scrubber" data-action="seek-music"><div id="miniScrubFill" class="scrubber-fill" style="width:' + pct + '%;"></div></div>' +
+              '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-top:7px;"><button class="round-ctl" data-action="music-prev">⏮</button><button class="round-ctl primary" data-action="music-toggle">' + (state.playing ? '❚❚' : '▶') + '</button><button class="round-ctl" data-action="music-next">⏭</button></div></div>' +
+            '</div>'
+          );
+        }
+        return (
+          '<div class="g-card widget-card">' +
+            '<div class="widget-head"><span style="font-size:11px;font-weight:800;color:var(--accent);">NHIỆT ĐỘ BOX</span><button class="widget-swap-btn" data-action="cycle-widget" data-slot="' + slotName + '">⇄</button></div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><div><div class="tabular" style="font-size:34px;font-weight:900;color:#F59E0B;">' + state.cpuTemp.toFixed(1) + '°C</div><div style="font-size:11px;color:var(--card-sub);font-weight:700;">CPU Thermal Zone</div></div><div style="text-align:right;"><div class="tabular" style="font-size:18px;font-weight:900;color:#10B981;">4.3 / 8G</div><div style="font-size:10.5px;color:var(--card-sub);font-weight:700;">RAM trống</div></div></div>' +
+            '<div style="font-size:10px;color:var(--card-sub);font-weight:700;">Android 14 · Hoạt động ổn định</div>' +
+          '</div>'
+        );
+      }
+
+      /* =====================================================================
+         8. MAIN VIEWS: HOME, LUNAR, WEATHER, MUSIC, DUAL NATIVE, DUAL WEB
+         ===================================================================== */
+      function renderHome() {
+        const app = getBoxApp(state.mainAppId);
+        return (
+          '<div class="home-v2-grid">' +
+            '<div class="g-card main-stage-card">' +
+              '<div class="main-stage-header">' +
+                '<span class="main-pill-btn" style="cursor:default;"><span class="app-type-badge ' + app.type + '">' + (app.type === 'native' ? 'APP NATIVE' : 'APP WEB') + '</span><span>' + app.name + '</span></span>' +
+                '<button class="main-pill-btn" data-action="open-app-picker" data-target="home">⊞ Đổi App</button>' +
+              '</div>' +
+              renderAppPreview(state.mainAppId) +
+            '</div>' +
+            '<div class="right-widgets-col">' +
+              renderWidgetSlot('top', state.topWidget) +
+              renderWidgetSlot('bottom', state.bottomWidget) +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderLunarPage() {
+        const info = getLunarInfoForDate(state.calYear, state.calMonth, state.calSelectedDay);
+        const firstDay = new Date(state.calYear, state.calMonth - 1, 1);
+        const daysInMonth = new Date(state.calYear, state.calMonth, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const prevMonthDays = new Date(state.calYear, state.calMonth - 1, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < 35; i++) {
+          let dNum, mNum = state.calMonth, yNum = state.calYear, isOther = false;
+          if (i < startOffset) { dNum = prevMonthDays - startOffset + i + 1; mNum = state.calMonth === 1 ? 12 : state.calMonth - 1; if (state.calMonth === 1) yNum--; isOther = true; }
+          else if (i >= startOffset + daysInMonth) { dNum = i - startOffset - daysInMonth + 1; mNum = state.calMonth === 12 ? 1 : state.calMonth + 1; if (state.calMonth === 12) yNum++; isOther = true; }
+          else dNum = i - startOffset + 1;
+          const cellInfo = getLunarInfoForDate(yNum, mNum, dNum);
+          const isToday = yNum === 2026 && mNum === 12 && dNum === 27;
+          const isSel = !isOther && dNum === state.calSelectedDay;
+          const isSpecial = cellInfo.lunarDay === 1 || cellInfo.lunarDay === 15;
+          cells.push('<div class="cal-cell' + (isOther ? ' other-month' : '') + (isToday ? ' today' : '') + (isSel ? ' selected' : '') + '" data-action="select-cal-day" data-y="' + yNum + '" data-m="' + mNum + '" data-d="' + dNum + '"><span class="tabular" style="font-size:14px;font-weight:900;">' + dNum + '</span><span class="cal-lunar-sub tabular' + (isSpecial ? ' special' : '') + '">' + cellInfo.lunarLabel + '</span></div>');
+        }
+        return (
+          '<div class="lunar-page">' +
+            '<div class="g-card lunar-leaf-full">' +
+              '<div class="lunar-block-top" style="padding:10px 14px;"><span style="font-size:11.5px;font-weight:900;">THÁNG ' + info.solarMonth + ' · ' + info.solarYear + '</span><div class="lunar-rings"><span class="lunar-ring"></span><span class="lunar-ring"></span></div><span style="font-size:11.5px;font-weight:900;">' + info.weekday.toUpperCase() + '</span></div>' +
+              '<div class="lunar-leaf-body">' +
+                '<div style="text-align:center;"><div class="tabular" style="font-size:80px;font-weight:900;line-height:0.95;letter-spacing:-0.04em;">' + info.solarDay + '</div><div style="display:inline-block;margin-top:8px;padding:6px 14px;border-radius:99px;background:var(--accent-soft);border:1px solid var(--accent);color:var(--accent);font-size:14px;font-weight:900;">' + info.lunarDay + ' / ' + info.lunarMonth + ' Âm lịch</div></div>' +
+                '<div class="canchi-grid"><div class="canchi-cell"><div style="font-size:9.5px;color:var(--card-sub);font-weight:700;">NĂM</div><div style="font-size:11.5px;font-weight:900;margin-top:2px;">' + info.canChiYear + '</div></div><div class="canchi-cell"><div style="font-size:9.5px;color:var(--card-sub);font-weight:700;">THÁNG</div><div style="font-size:11.5px;font-weight:900;margin-top:2px;">' + info.canChiMonth + '</div></div><div class="canchi-cell"><div style="font-size:9.5px;color:var(--card-sub);font-weight:700;">NGÀY</div><div style="font-size:11.5px;font-weight:900;margin-top:2px;">' + info.canChiDay + '</div></div></div>' +
+                '<div style="background:var(--sub-pill);border:1px solid var(--card-border);border-radius:12px;padding:9px 11px;font-size:11px;line-height:1.45;"><div style="font-weight:900;color:var(--accent);">✦ ' + (info.isHoangDao ? 'Ngày Hoàng Đạo' : 'Ngày Bình Thường') + '</div><div style="color:var(--card-sub);margin-top:2px;">Giờ tốt: ' + info.hoangDao + '</div></div>' +
+                '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--card-sub);"><span>Mùng 1 tới: <b style="color:var(--accent);">' + (info.toMung1 === 0 ? 'Hôm nay' : info.toMung1 + ' ngày') + '</b></span><span>Rằm tới: <b style="color:#F59E0B;">' + (info.toRam === 0 ? 'Hôm nay' : info.toRam + ' ngày') + '</b></span></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="g-card lunar-month-card">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><div style="font-size:15.5px;font-weight:900;">Lịch Vạn Niên · Tháng ' + state.calMonth + ' / ' + state.calYear + '</div><div style="display:flex;gap:6px;"><button class="chip-btn" data-action="cal-month-step" data-delta="-1">‹ Trước</button><button class="chip-btn active" data-action="cal-today">Hôm nay</button><button class="chip-btn" data-action="cal-month-step" data-delta="1">Sau ›</button></div></div>' +
+              '<div class="cal-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span style="color:#EF4444;">CN</span></div>' +
+              '<div class="cal-grid">' + cells.join('') + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderWeatherPage() {
+        const d = WEATHER_7D[state.selectedWeatherDay];
+        const rows = WEATHER_7D.map(function (w, i) {
+          const lo = state.tempUnit === 'C' ? w.low + '°' : Math.round(w.low * 1.8 + 32) + '°';
+          const hi = state.tempUnit === 'C' ? w.high + '°' : Math.round(w.high * 1.8 + 32) + '°';
+          const leftPct = Math.max(0, Math.round(((w.low - 20) / 16) * 100));
+          const widthPct = Math.max(20, Math.round(((w.high - w.low) / 16) * 100));
+          return '<div class="w-day-row' + (i === state.selectedWeatherDay ? ' active' : '') + '" data-action="select-wday" data-idx="' + i + '"><span>' + w.day + '</span><span style="opacity:0.84;font-size:11px;">💧 ' + w.rain + '</span><div class="w-bar-track"><div class="w-bar-fill" style="left:' + leftPct + '%;width:' + widthPct + '%;"></div></div><span class="tabular" style="text-align:right;">' + lo + ' – ' + hi + '</span><span style="text-align:right;">' + (parseInt(w.rain, 10) >= 30 ? '🌧' : '⛅') + '</span></div>';
+        }).join('');
+        return (
+          '<div class="weather-page">' +
+            '<div style="display:flex;flex-direction:column;justify-content:space-between;">' +
+              '<div><div style="font-size:19px;font-weight:800;">📍 An Khánh, TP.HCM</div><div style="font-size:13px;opacity:0.88;margin-top:4px;">' + d.full + '</div></div>' +
+              '<div style="display:flex;align-items:flex-end;gap:16px;"><div class="tabular" style="font-size:84px;font-weight:300;line-height:0.95;cursor:pointer;" data-action="toggle-temp-unit" title="Bấm đổi °C / °F">' + fmtTemp(d.temp) + '</div><div style="padding-bottom:10px;"><div style="font-size:19px;font-weight:700;">' + d.desc + '</div><div style="font-size:11px;opacity:0.82;">Bấm nhiệt độ để đổi °C / °F</div></div></div>' +
+              '<div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;font-weight:700;background:rgba(12,20,34,0.44);padding:11px 14px;border-radius:14px;"><span>Cảm giác ' + fmtTemp(d.temp + 2) + '</span><span>·</span><span>Độ ẩm ' + d.hum + '</span><span>·</span><span>AQI ' + d.aqi + '</span><span>·</span><span>Gió ' + d.wind + '</span></div>' +
+            '</div>' +
+            '<div class="weather-right-card"><div style="font-size:11.5px;font-weight:800;opacity:0.86;padding:4px 8px;">DỰ BÁO 7 NGÀY</div>' + rows + '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderMusicPage() {
+        const src = MUSIC_SOURCES[state.musicSource], tracks = src.tracks;
+        const curIdx = state.trackIdx % tracks.length, prevIdx = (curIdx - 1 + tracks.length) % tracks.length, nextIdx = (curIdx + 1) % tracks.length;
+        const cur = tracks[curIdx], pct = Math.min(100, Math.round((state.progressSec / cur.sec) * 100));
+        const srcPills = Object.keys(MUSIC_SOURCES).map(function (k) {
+          return '<button class="src-pill' + (state.musicSource === k ? ' active' : '') + '" data-action="set-music-source" data-src="' + k + '">' + MUSIC_SOURCES[k].label + '</button>';
+        }).join('');
+        const listHtml = tracks.map(function (t, i) {
+          return '<div class="track-row' + (i === curIdx ? ' active' : '') + '" data-action="pick-track" data-idx="' + i + '"><span class="tabular" style="font-weight:800;color:' + (i === curIdx ? 'var(--accent)' : 'var(--card-sub)') + ';">' + (i === curIdx ? '▶' : (i + 1)) + '</span><div style="min-width:0;"><div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + t.title + '</div><div style="font-size:11px;color:var(--card-sub);">' + t.artist + '</div></div><span class="tabular" style="font-size:11px;color:var(--card-sub);text-align:right;">' + t.dur + '</span></div>';
+        }).join('');
+        return (
+          '<div class="music-page">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div class="source-pills">' + srcPills + '</div>' + (state.musicSource === 'session' ? '<button class="chip-btn active" data-action="open-source-app">↗ Mở app nguồn</button>' : '') + '</div>' +
+            '<div class="music-body">' +
+              '<div class="g-card" style="padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;">' +
+                '<div class="coverflow-stage"><div class="cf-side" style="background:' + tracks[prevIdx].bg + ';" data-action="music-prev">⏮</div><div class="cf-center" style="background:' + cur.bg + ';"><span style="font-size:34px;">♫</span><span style="font-size:10px;opacity:0.88;">' + src.badge + '</span></div><div class="cf-side" style="background:' + tracks[nextIdx].bg + ';" data-action="music-next">⏭</div></div>' +
+                '<div><div style="font-size:17px;font-weight:900;">' + cur.title + '</div><div style="font-size:12px;color:var(--card-sub);">' + cur.artist + '</div></div>' +
+                '<div style="width:100%;"><div class="scrubber" data-action="seek-music"><div id="fullScrubFill" class="scrubber-fill" style="width:' + pct + '%;"></div></div><div class="tabular" style="display:flex;justify-content:space-between;font-size:11px;color:var(--card-sub);margin-top:4px;"><span id="fullCurTime">' + fmtTime(state.progressSec) + '</span><span>' + cur.dur + '</span></div></div>' +
+                '<div style="display:flex;align-items:center;gap:14px;"><button class="round-ctl" data-action="music-prev">⏮</button><button class="round-ctl primary" data-action="music-toggle">' + (state.playing ? '❚❚' : '▶') + '</button><button class="round-ctl" data-action="music-next">⏭</button></div>' +
+              '</div>' +
+              '<div class="g-card" style="padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0;"><div style="font-size:13.5px;font-weight:900;">Danh sách phát · ' + src.label + '</div><div style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">' + listHtml + '</div></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderDualNative() {
+        const leftApp = getBoxApp(state.dualLeftApp), rightApp = getBoxApp(state.dualRightApp);
+        const pinnedIds = ['vietmap', 'wazemod', 'gmaps', 'ytrev', 'spotify'];
+        const rows = pinnedIds.map(function (id) {
+          const a = getBoxApp(id);
+          const isL = state.dualLeftApp === id, isR = state.dualRightApp === id;
+          return (
+            '<div class="qb-app-row">' +
+              '<span class="qb-app-name">' + a.name + '</span>' +
+              '<button class="qb-slot-btn' + (isL ? ' active-l' : '') + '" data-action="qb-set-slot" data-side="left" data-id="' + id + '">L</button>' +
+              '<button class="qb-slot-btn' + (isR ? ' active-r' : '') + '" data-action="qb-set-slot" data-side="right" data-id="' + id + '">R</button>' +
+            '</div>'
+          );
+        }).join('');
+
+        return (
+          '<div class="split-workspace anim-' + state.dividerAnim + '" id="splitWrap">' +
+            '<div class="split-pane-left" id="splitLeft" style="width:' + state.dualNativeRatio + '%;">' +
+              '<div class="pane-hdr">' +
+                '<span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;"><span style="width:10px;height:10px;border-radius:3px;background:' + leftApp.color + ';"></span>' + leftApp.name + '</span>' +
+                '<button class="pane-hdr-btn" data-action="open-app-picker" data-target="dual-left">Đổi App ▾</button>' +
+              '</div>' +
+              renderAppPreview(state.dualLeftApp) +
+            '</div>' +
+
+            '<div class="drag-divider" id="splitDivider" data-split-type="dual-native">' +
+              '<div class="drag-pill"></div>' +
+              '<div class="drag-ratio-badge tabular" id="dragRatioBadge">' + state.dualNativeRatio + '% | ' + (100 - state.dualNativeRatio) + '%</div>' +
+            '</div>' +
+
+            '<div class="split-pane-right">' +
+              '<div class="pane-hdr">' +
+                '<span style="display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;"><span style="width:10px;height:10px;border-radius:3px;background:' + rightApp.color + ';"></span>' + rightApp.name + '</span>' +
+                '<button class="pane-hdr-btn" data-action="open-app-picker" data-target="dual-right">Đổi App ▾</button>' +
+              '</div>' +
+              renderAppPreview(state.dualRightApp) +
+            '</div>' +
+
+            '<div class="snap-ticks" id="snapTicks"><span class="snap-tick" data-tick="35" style="left:35%;">35%</span><span class="snap-tick" data-tick="50" style="left:50%;">50%</span><span class="snap-tick" data-tick="65" style="left:65%;">65%</span></div>' +
+
+            '<div class="qb-host side-' + state.qbSide + (state.qbOpen ? ' open' : '') + '" id="qbHost" style="top:' + state.qbTopPct + '%;">' +
+              '<button class="qb-ball' + (state.qbStyle === 'edge' ? ' edge-style' : '') + '" id="qbBall" title="Phím nổi">' + (state.qbStyle === 'edge' ? '⋮' : '⧉') + '</button>' +
+              '<div class="qb-drawer">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;">' +
+                  '<span style="color:var(--accent);">● PHÍM NỔI</span>' +
+                  '<button class="qb-slot-btn" style="width:28px;height:28px;" data-action="qb-close">✕</button>' +
+                '</div>' +
+                '<div class="qb-cmd-grid">' +
+                  '<button class="qb-cmd-btn" data-action="pick-view" data-view="home">Home</button>' +
+                  '<button class="qb-cmd-btn" data-action="qb-full" data-side="left">Full Trái</button>' +
+                  '<button class="qb-cmd-btn" data-action="qb-full" data-side="right">Full Phải</button>' +
+                  '<button class="qb-cmd-btn" data-action="swap-dual">Đảo 2 bên</button>' +
+                  '<button class="qb-cmd-btn" data-action="vol-step" data-delta="-10">Vol −</button>' +
+                  '<button class="qb-cmd-btn" data-action="vol-step" data-delta="10">Vol +</button>' +
+                '</div>' +
+                '<div class="qb-app-list">' + rows + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderDualWeb() {
+        const optsL = WEB_APPS.map(function (w) { return '<option value="' + w.id + '"' + (state.dualWebLeft === w.id ? ' selected' : '') + '>' + w.name + '</option>'; }).join('');
+        const optsR = WEB_APPS.map(function (w) { return '<option value="' + w.id + '"' + (state.dualWebRight === w.id ? ' selected' : '') + '>' + w.name + '</option>'; }).join('');
+        return (
+          '<div class="split-workspace anim-' + state.dividerAnim + '" id="splitWrap">' +
+            '<div class="split-pane-left" id="splitLeft" style="width:' + state.dualWebRatio + '%;">' +
+              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:var(--accent);">WEB TRÁI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="left">' + optsL + '</select></div>' +
+              renderAppPreview(state.dualWebLeft === 'webevc' ? 'webgm' : state.dualWebLeft) +
+            '</div>' +
+            '<div class="drag-divider" id="splitDivider" data-split-type="dual-web">' +
+              '<div class="drag-pill"></div>' +
+              '<div class="drag-ratio-badge tabular" id="dragRatioBadge">' + state.dualWebRatio + '% | ' + (100 - state.dualWebRatio) + '%</div>' +
+            '</div>' +
+            '<div class="split-pane-right">' +
+              '<div class="pane-hdr"><span style="font-size:11.5px;font-weight:800;color:#10B981;">WEB PHẢI</span><select class="set-select" style="padding:3px 8px;font-size:11px;" data-web-pane="right">' + optsR + '</select></div>' +
+              renderAppPreview(state.dualWebRight === 'webevc' ? 'webgm' : state.dualWebRight) +
+            '</div>' +
+            '<div class="snap-ticks" id="snapTicks"><span class="snap-tick" data-tick="35" style="left:35%;">35%</span><span class="snap-tick" data-tick="50" style="left:50%;">50%</span><span class="snap-tick" data-tick="65" style="left:65%;">65%</span></div>' +
+          '</div>'
+        );
+      }
+
+      /* =====================================================================
+         9. SETTINGS PAGE (5 CATEGORIES)
+         ===================================================================== */
+      function renderLeftWheelPodSvg() {
+        const prevAct = state.selectedWheelBtn === 'prev', nextAct = state.selectedWheelBtn === 'next';
+        const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+        const accFg = getComputedStyle(document.documentElement).getPropertyValue('--accent-fg').trim();
+        return (
+          '<svg class="wheel-pod-svg" viewBox="0 0 280 230">' +
+            '<path d="M98 14 C36 42 18 115 34 185 C42 204 54 218 70 226" fill="none" stroke="#252E3F" stroke-width="26" stroke-linecap="round"/>' +
+            '<path d="M98 14 C36 42 18 115 34 185 C42 204 54 218 70 226" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" stroke-linecap="round"/>' +
+            '<rect x="44" y="54" width="212" height="122" rx="34" fill="#182030" stroke="#394863" stroke-width="2"/>' +
+            '<g class="wheel-node" data-action="wheel-locked" data-btn="Vol +"><rect x="116" y="64" width="68" height="28" rx="10" fill="#252F42" stroke="#475569" stroke-width="1.5"/><text x="150" y="82" text-anchor="middle" fill="#94A3B8" font-size="11" font-weight="800">Vol + 🔒</text></g>' +
+            '<g class="wheel-node" data-action="wheel-locked" data-btn="Vol -"><rect x="116" y="138" width="68" height="28" rx="10" fill="#252F42" stroke="#475569" stroke-width="1.5"/><text x="150" y="156" text-anchor="middle" fill="#94A3B8" font-size="11" font-weight="800">Vol - 🔒</text></g>' +
+            '<g class="wheel-node" data-action="wheel-locked" data-btn="OK"><circle cx="150" cy="115" r="20" fill="#252F42" stroke="#475569" stroke-width="1.5"/><text x="150" y="114" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="800">OK</text><text x="150" y="125" text-anchor="middle" fill="#94A3B8" font-size="8">🔒</text></g>' +
+            '<g class="wheel-node" data-action="wheel-select" data-btn="prev"><circle cx="84" cy="115" r="26" fill="' + (prevAct ? acc : 'rgba(255,255,255,0.12)') + '" stroke="' + acc + '" stroke-width="' + (prevAct ? '3' : '1.8') + '"/><text x="84" y="122" text-anchor="middle" fill="' + (prevAct ? accFg : '#FFF') + '" font-size="20" font-weight="900">&lt;</text></g>' +
+            '<g class="wheel-node" data-action="wheel-select" data-btn="next"><circle cx="216" cy="115" r="26" fill="' + (nextAct ? acc : 'rgba(255,255,255,0.12)') + '" stroke="' + acc + '" stroke-width="' + (nextAct ? '3' : '1.8') + '"/><text x="216" y="122" text-anchor="middle" fill="' + (nextAct ? accFg : '#FFF') + '" font-size="20" font-weight="900">&gt;</text></g>' +
+          '</svg>'
+        );
+      }
+
+      function renderSettingsPage() {
+        let detail = '';
+        if (state.settingsCat === 'theme') {
+          const cards = VINFAST_THEMES.map(function (t) {
+            return (
+              '<div class="vf-color-card' + (state.themeId === t.id ? ' active' : '') + '" data-action="set-vf-theme" data-id="' + t.id + '">' +
+                '<div class="vf-dot" style="background:' + t.bg + ';"><span class="vf-dot-accent" style="background:' + t.accent + ';"></span></div>' +
+                '<div style="font-size:10.5px;font-weight:800;line-height:1.2;">' + t.name + '</div>' +
+              '</div>'
+            );
+          }).join('');
+          const animBtns = DIVIDER_ANIMS.map(function (a) {
+            return '<div class="set-row" style="cursor:pointer;' + (state.dividerAnim === a.id ? 'border-color:var(--accent);background:var(--accent-soft);' : '') + '" data-action="set-divider-anim" data-id="' + a.id + '">' +
+              '<div><div style="font-size:12px;font-weight:900;">' + a.label + '</div><div style="font-size:10.5px;color:var(--card-sub);">' + a.desc + '</div></div>' +
+              '<span class="dock-check-box' + (state.dividerAnim === a.id ? ' checked' : '') + '">' + (state.dividerAnim === a.id ? '✓' : '') + '</span></div>';
+          }).join('');
+
+          detail =
+            '<div style="font-size:15.5px;font-weight:900;">10 Tông màu xe VinFast (Chuyển tức thì)</div>' +
+            '<div class="vf-color-grid">' + cards + '</div>' +
+            '<div style="font-size:14px;font-weight:900;margin-top:6px;">Hiệu ứng thanh kéo chia màn hình (Dual Native &amp; Web)</div>' +
+            animBtns;
+        } else if (state.settingsCat === 'alert-src') {
+          detail =
+            '<div style="font-size:15.5px;font-weight:900;">Widget Cảnh báo &amp; Nguồn dữ liệu Waze / GOFA</div>' +
+            '<div class="set-row"><div><div style="font-weight:800;font-size:12.5px;">Nguồn dữ liệu giao thông</div><div style="font-size:11px;color:var(--card-sub);">Mặc định tự động nối ngầm khi mở ứng dụng</div></div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button class="chip-btn' + (state.dataSourceMode === 'auto' ? ' active' : '') + '" data-action="set-data-src" data-src="auto">Tự động (WZ → GF)</button>' +
+                '<button class="chip-btn' + (state.dataSourceMode === 'waze' ? ' active' : '') + '" data-action="set-data-src" data-src="waze">Waze Mod</button>' +
+                '<button class="chip-btn' + (state.dataSourceMode === 'gofa' ? ' active' : '') + '" data-action="set-data-src" data-src="gofa">GOFA</button>' +
+                '<button class="chip-btn' + (state.dataSourceMode === 'none' ? ' active' : '') + '" data-action="set-data-src" data-src="none">GPS Thuần</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="set-row"><div><div style="font-weight:800;font-size:12.5px;">Kiểu hiển thị Widget Cảnh báo</div><div style="font-size:11px;color:var(--card-sub);">Chọn 1 trong 3 bố cục phù hợp tầm nhìn lái xe</div></div>' +
+              '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                '<button class="chip-btn' + (state.alertWidgetOpt === 'opt1' ? ' active' : '') + '" data-action="set-alert-opt" data-opt="opt1">Opt 1: Biển lớn</button>' +
+                '<button class="chip-btn' + (state.alertWidgetOpt === 'opt2' ? ' active' : '') + '" data-action="set-alert-opt" data-opt="opt2">Opt 2: Dẫn đường &amp; Làn</button>' +
+                '<button class="chip-btn' + (state.alertWidgetOpt === 'opt3' ? ' active' : '') + '" data-action="set-alert-opt" data-opt="opt3">Opt 3: Tối giản HUD</button>' +
+              '</div>' +
+            '</div>';
+        } else if (state.settingsCat === 'wheel') {
+          const isPrev = state.selectedWheelBtn === 'prev';
+          const k1 = isPrev ? 'prev1' : 'next1', k2 = isPrev ? 'prev2' : 'next2';
+          const opts1 = SWC_SINGLE_OPTS.map(function (o) { return '<option value="' + o + '"' + (state.swcMap[k1] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('');
+          const opts2 = SWC_DOUBLE_OPTS.map(function (o) { return '<option value="' + o + '"' + (state.swcMap[k2] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('');
+          detail =
+            '<div style="display:flex;justify-content:space-between;align-items:center;"><div style="font-size:15.5px;font-weight:900;">Cụm phím vô lăng (Bên trái)</div><span style="font-size:11px;color:var(--accent);font-weight:800;">Chạm nút &lt; hoặc &gt; để cấu hình</span></div>' +
+            '<div class="swc-layout">' +
+              '<div class="wheel-pod-box" id="wheelPodBox">' + renderLeftWheelPodSvg() +
+                (state.lockedMsg ? '<div style="font-size:11px;font-weight:800;color:#FCA5A5;background:rgba(239,68,68,0.16);border:1px solid #EF4444;padding:6px 10px;border-radius:10px;text-align:center;">' + state.lockedMsg + '</div>' : '<div style="font-size:10.5px;color:var(--card-sub);text-align:center;">Phím <b>Vol+ / Vol- / OK</b> khóa cứng theo phần cứng xe</div>') +
+              '</div>' +
+              '<div style="display:flex;flex-direction:column;gap:8px;justify-content:space-between;">' +
+                '<div class="set-row" style="border-color:var(--accent);"><span style="font-size:12.5px;font-weight:900;color:var(--accent);">Đang chọn: Phím ' + (isPrev ? '&lt; (Lùi)' : '&gt; (Tới)') + '</span></div>' +
+                '<div class="set-row"><span style="font-size:12px;font-weight:800;">1 chạm (' + (isPrev ? '&lt;' : '&gt;') + ')</span><select class="set-select" data-swc-key="' + k1 + '">' + opts1 + '</select></div>' +
+                '<div class="set-row"><span style="font-size:12px;font-weight:800;">2 chạm nhanh (' + (isPrev ? '&lt;&lt;' : '&gt;&gt;') + ')</span><select class="set-select" data-swc-key="' + k2 + '">' + opts2 + '</select></div>' +
+                '<div class="set-row"><span style="font-size:12px;font-weight:800;">Ngưỡng bấm đúp: <b class="tabular" style="color:var(--accent);">' + state.swcDelayMs + 'ms</b></span><input type="range" min="250" max="600" step="10" value="' + state.swcDelayMs + '" data-input="swc-delay" style="width:136px;accent-color:var(--accent);" /></div>' +
+                '<div class="autosave-bar-wrap ' + state.autoSaveStatus + '" id="autoSaveBox"><div id="autoSaveText"></div><div class="autosave-track"><div class="autosave-fill" id="autoSaveFill"></div></div></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="set-row"><span class="mono" style="font-size:11px;color:var(--accent);">' + state.swcSnifferLog + '</span><div style="display:flex;gap:6px;"><button class="chip-btn" data-action="sim-swc" data-dir="prev">Test &lt;</button><button class="chip-btn" data-action="sim-swc" data-dir="next">Test &gt;</button></div></div>';
+        } else if (state.settingsCat === 'home-dock') {
+          const curApp = getBoxApp(state.mainAppId);
+          const wOptsTop = WIDGET_TYPES.map(function (w) { return '<option value="' + w.id + '"' + (state.topWidget === w.id ? ' selected' : '') + '>' + w.label + '</option>'; }).join('');
+          const wOptsBot = WIDGET_TYPES.map(function (w) { return '<option value="' + w.id + '"' + (state.bottomWidget === w.id ? ' selected' : '') + '>' + w.label + '</option>'; }).join('');
+          const dockRows = DOCK_CUSTOM_ITEMS.map(function (item) {
+            const checked = state.pinnedDockIcons.indexOf(item.id) >= 0;
+            return '<div class="set-row" style="cursor:pointer;" data-action="toggle-dock-icon" data-id="' + item.id + '"><span style="display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:12px;">' + item.icon + '<span>' + item.label + '</span></span><span class="dock-check-box' + (checked ? ' checked' : '') + '">' + (checked ? '✓' : '') + '</span></div>';
+          }).join('');
+          detail =
+            '<div style="font-size:15.5px;font-weight:900;">Màn hình Home &amp; Thanh Menu Dock</div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">App Màn chính (62%)</span><button class="chip-btn active" data-action="open-app-picker" data-target="home">⊞ ' + curApp.name + ' · Đổi App</button></div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Ô Widget Trên (Phải)</span><select class="set-select" data-home-widget="top">' + wOptsTop + '</select></div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Ô Widget Dưới (Phải)</span><select class="set-select" data-home-widget="bottom">' + wOptsBot + '</select></div>' +
+            '<div style="font-size:13px;font-weight:900;margin-top:4px;">Biểu tượng trên Thanh Menu trái</div>' + dockRows;
+        } else {
+          detail =
+            '<div style="font-size:15.5px;font-weight:900;">Phím nổi &amp; Trợ năng</div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Độ mờ Phím nổi: <b class="tabular" style="color:var(--accent);">' + state.qbOpacity + '%</b></span><input type="range" min="25" max="100" value="' + state.qbOpacity + '" data-input="qb-opacity" style="width:150px;accent-color:var(--accent);" /></div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Kiểu Phím nổi</span><div style="display:flex;gap:6px;"><button class="chip-btn' + (state.qbStyle === 'bubble' ? ' active' : '') + '" data-action="set-qb-style" data-style="bubble">Bóng tròn</button><button class="chip-btn' + (state.qbStyle === 'edge' ? ' active' : '') + '" data-action="set-qb-style" data-style="edge">Gờ mép</button></div></div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Cạnh bám Phím nổi</span><div style="display:flex;gap:6px;"><button class="chip-btn' + (state.qbSide === 'left' ? ' active' : '') + '" data-action="set-qb-side" data-side="left">Trái</button><button class="chip-btn' + (state.qbSide === 'right' ? ' active' : '') + '" data-action="set-qb-side" data-side="right">Phải</button></div></div>' +
+            '<div class="set-row"><span style="font-weight:800;font-size:12.5px;">Thao tác Trợ năng nhanh</span><div style="display:flex;gap:6px;"><button class="chip-btn" data-action="pick-view" data-view="home">⌂ Home</button><button class="chip-btn" data-action="assist-exit-split">⛶ Thoát đa nhiệm</button></div></div>';
+        }
+
+        const cats = [
+          { id: 'theme', icon: '🎨', label: '10 Màu VinFast & Thanh kéo' },
+          { id: 'alert-src', icon: '⚠', label: 'Widget & Nguồn WZ/GF' },
+          { id: 'wheel', icon: '🎛', label: 'Phím vô lăng' },
+          { id: 'home-dock', icon: '⌂', label: 'Home & Menu Dock' },
+          { id: 'quickball', icon: '●', label: 'Phím nổi & Trợ năng' }
+        ].map(function (c) {
+          return '<button class="set-cat-btn' + (state.settingsCat === c.id ? ' active' : '') + '" data-action="open-settings-cat" data-cat="' + c.id + '"><span>' + c.icon + '</span><span>' + c.label + '</span></button>';
+        }).join('');
+
+        return '<div class="settings-page"><div class="g-card settings-nav">' + cats + '</div><div class="g-card settings-detail">' + detail + '</div></div>';
+      }
+
+      /* =====================================================================
+         10. APP PICKER MODAL, MASTER RENDER & DRAG ENGINE
+         ===================================================================== */
+      function renderAppPickerModal() {
+        const bd = document.getElementById('appPickerBackdrop');
+        bd.classList.toggle('open', state.appPickerOpen);
+        if (!state.appPickerOpen) return;
+        const titles = { home: 'Chọn App Màn Chính (Home)', 'dual-left': 'Đổi App Khung Trái', 'dual-right': 'Đổi App Khung Phải' };
+        document.getElementById('pickerTitle').textContent = titles[state.pickerTarget] || 'Chọn Ứng Dụng';
+        document.querySelectorAll('#pickerFilterBar .chip-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.filter === state.pickerFilter); });
+        const warn = document.getElementById('compatWarningBanner');
+        warn.textContent = state.compatWarning;
+        warn.classList.toggle('show', Boolean(state.compatWarning));
+        const curId = state.pickerTarget === 'dual-left' ? state.dualLeftApp : (state.pickerTarget === 'dual-right' ? state.dualRightApp : state.mainAppId);
+        const filtered = BOX_APPS.filter(function (a) { return state.pickerFilter === 'all' || a.type === state.pickerFilter; });
+        document.getElementById('boxAppGrid').innerHTML = filtered.map(function (a) {
+          return '<div class="box-app-tile' + (curId === a.id ? ' selected' : '') + (!a.compat ? ' incompat' : '') + '" data-action="pick-box-app" data-id="' + a.id + '"><div class="tile-icon" style="background:' + a.color + ';">' + a.short + '</div><div style="font-size:11.5px;font-weight:800;line-height:1.2;">' + a.name + '</div><span class="app-type-badge ' + a.type + '" style="font-size:8.5px;">' + (a.compat ? (a.type === 'native' ? 'NATIVE' : 'WEB') : '⚠ KHÔNG HỢP') + '</span></div>';
+        }).join('');
+      }
+
+      function renderWorkspace() {
+        const ws = document.getElementById('workspace');
+        if (state.view === 'home') ws.innerHTML = renderHome();
+        else if (state.view === 'lunar') ws.innerHTML = renderLunarPage();
+        else if (state.view === 'weather') ws.innerHTML = renderWeatherPage();
+        else if (state.view === 'music') ws.innerHTML = renderMusicPage();
+        else if (state.view === 'dual-native') ws.innerHTML = renderDualNative();
+        else if (state.view === 'dual-web') ws.innerHTML = renderDualWeb();
+        else if (state.view === 'settings') ws.innerHTML = renderSettingsPage();
+
+        renderMenubar();
+        updateStatusBar();
+        updateAutoSaveUI();
+        renderAppPickerModal();
+        bindSplitDrag();
+        bindQuickBallDrag();
+      }
+
+      function bindSplitDrag() {
+        const divider = document.getElementById('splitDivider');
+        const wrap = document.getElementById('splitWrap');
+        const left = document.getElementById('splitLeft');
+        const badge = document.getElementById('dragRatioBadge');
+        const ticks = document.getElementById('snapTicks');
+        if (!divider || !wrap || !left) return;
+
+        const isWeb = divider.dataset.splitType === 'dual-web';
+        const minPct = isWeb ? 25 : 30, maxPct = isWeb ? 75 : 70;
+        let dragging = false;
+
+        divider.addEventListener('pointerdown', function (e) {
+          dragging = true;
+          clearTimeout(badgeHideTimer);
+          divider.classList.add('dragging');
+          left.classList.add('is-dragging');
+          if (badge) badge.classList.add('visible');
+          if (ticks && state.dividerAnim === 'snap') ticks.classList.add('visible');
+          divider.setPointerCapture(e.pointerId);
+          e.preventDefault();
+        });
+
+        divider.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          const rect = wrap.getBoundingClientRect();
+          let pct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+          pct = Math.max(minPct, Math.min(maxPct, pct));
+
+          let snappedTick = null;
+          if (state.dividerAnim === 'snap') {
+            [35, 50, 65].forEach(function (m) {
+              if (Math.abs(pct - m) <= 3) { pct = m; snappedTick = m; }
+            });
+            divider.classList.toggle('snapped', snappedTick !== null);
+            if (ticks) {
+              ticks.querySelectorAll('.snap-tick').forEach(function (t) {
+                t.classList.toggle('hit', Number(t.dataset.tick) === snappedTick);
+              });
+            }
+          }
+
+          left.style.width = pct + '%';
+          if (badge) badge.textContent = pct + '% | ' + (100 - pct) + '%';
+          if (isWeb) state.dualWebRatio = pct;
+          else state.dualNativeRatio = pct;
+        });
+
+        function end() {
+          if (!dragging) return;
+          dragging = false;
+          divider.classList.remove('dragging', 'snapped');
+          left.classList.remove('is-dragging');
+          if (ticks) ticks.classList.remove('visible');
+          clearTimeout(badgeHideTimer);
+          badgeHideTimer = setTimeout(function () {
+            if (badge) badge.classList.remove('visible');
+          }, 900);
+        }
+        divider.addEventListener('pointerup', end);
+        divider.addEventListener('pointercancel', end);
+      }
+
+      function bindQuickBallDrag() {
+        const ball = document.getElementById('qbBall'), host = document.getElementById('qbHost'), wrap = document.getElementById('splitWrap');
+        if (!ball || !host || !wrap) return;
+        let dragging = false, moved = false, startY = 0, startPct = state.qbTopPct;
+        ball.addEventListener('pointerdown', function (e) { dragging = true; moved = false; startY = e.clientY; startPct = state.qbTopPct; ball.setPointerCapture(e.pointerId); });
+        ball.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          const dy = e.clientY - startY;
+          if (Math.abs(dy) > 6) moved = true;
+          if (moved) {
+            state.qbTopPct = Math.max(18, Math.min(84, startPct + (dy / wrap.getBoundingClientRect().height) * 100));
+            host.style.top = state.qbTopPct + '%';
+          }
+        });
+        ball.addEventListener('pointerup', function () {
+          if (!dragging) return;
+          dragging = false;
+          if (!moved) { state.qbOpen = true; host.classList.add('open'); }
+        });
+      }
+
+      function triggerSwc(dir) {
+        if (swcLastDir && swcLastDir !== dir) { clearTimeout(swcTimer); commitSwc(swcLastDir, swcTapCount); swcTapCount = 0; }
+        swcLastDir = dir; swcTapCount++; clearTimeout(swcTimer);
+        if (swcTapCount >= 2) { const d = swcLastDir; swcLastDir = null; swcTapCount = 0; commitSwc(d, 2); return; }
+        swcTimer = setTimeout(function () { const d = swcLastDir, c = swcTapCount; swcLastDir = null; swcTapCount = 0; if (d) commitSwc(d, c); }, state.swcDelayMs);
+      }
+      function commitSwc(dir, count) {
+        const key = (dir === 'next' ? 'next' : 'prev') + (count >= 2 ? '2' : '1');
+        const gesture = dir === 'next' ? (count >= 2 ? '>>' : '>') : (count >= 2 ? '<<' : '<');
+        const act = state.swcMap[key];
+        state.swcSnifferLog = 'Nhận [' + gesture + '] (' + state.swcDelayMs + 'ms) → ' + act;
+        if (act.indexOf('Phát nhạc') >= 0) state.playing = true;
+        else if (act.indexOf('Tạm dừng') >= 0) state.playing = false;
+        showToast('Vô lăng ' + gesture + ' → ' + act);
+        renderWorkspace();
+      }
+
+      /* =====================================================================
+         11. EVENT DELEGATION
+         ===================================================================== */
+      document.getElementById('pillMenu').addEventListener('click', function (e) {
+        const btn = e.target.closest('.pill-nav-btn');
+        if (!btn) return;
+        const nav = btn.dataset.nav;
+        if (nav === 'modes') { state.dockPopupOpen = false; state.modePopupOpen = !state.modePopupOpen; renderMenubar(); }
+        else if (nav === 'dock-edit') { state.modePopupOpen = false; state.dockPopupOpen = !state.dockPopupOpen; renderMenubar(); }
+        else {
+          state.modePopupOpen = false; state.dockPopupOpen = false;
+          if (nav === 'box-temp') { state.view = 'settings'; state.settingsCat = 'quickball'; }
+          else if (nav === 'quick-map') { state.mainAppId = 'vietmap'; state.view = 'home'; }
+          else state.view = nav;
+          renderWorkspace();
+        }
+      });
+
+      document.getElementById('carScreen').addEventListener('click', function (e) {
+        if (state.modePopupOpen && !e.target.closest('#modePopup') && !e.target.closest('[data-nav="modes"]')) { state.modePopupOpen = false; renderMenubar(); }
+        if (state.dockPopupOpen && !e.target.closest('#dockEditPopup') && !e.target.closest('[data-nav="dock-edit"]')) { state.dockPopupOpen = false; renderMenubar(); }
+        const el = e.target.closest('[data-action]');
+        if (!el) return;
+        const act = el.dataset.action;
+
+        if (act === 'cycle-widget') {
+          e.stopPropagation();
+          const slot = el.dataset.slot;
+          const cur = slot === 'top' ? state.topWidget : state.bottomWidget;
+          const other = slot === 'top' ? state.bottomWidget : state.topWidget;
+          let idx = WIDGET_TYPES.findIndex(function (w) { return w.id === cur; });
+          let next = WIDGET_TYPES[(idx + 1) % WIDGET_TYPES.length].id;
+          if (next === other) next = WIDGET_TYPES[(idx + 2) % WIDGET_TYPES.length].id;
+          if (slot === 'top') state.topWidget = next; else state.bottomWidget = next;
+          renderWorkspace();
+        } else if (act === 'open-alert-settings') {
+          state.view = 'settings'; state.settingsCat = 'alert-src'; renderWorkspace();
+        } else if (act === 'pick-view') {
+          state.modePopupOpen = false; state.dockPopupOpen = false; state.view = el.dataset.view; renderWorkspace();
+        } else if (act === 'close-dock-popup') {
+          state.dockPopupOpen = false; renderMenubar();
+        } else if (act === 'toggle-dock-icon') {
+          const id = el.dataset.id, idx = state.pinnedDockIcons.indexOf(id);
+          if (idx >= 0) state.pinnedDockIcons.splice(idx, 1); else state.pinnedDockIcons.push(id);
+          renderMenubar();
+          if (state.view === 'settings' && state.settingsCat === 'home-dock') renderWorkspace();
+        } else if (act === 'open-app-picker') {
+          state.pickerTarget = el.dataset.target || 'home'; state.appPickerOpen = true; state.compatWarning = ''; renderAppPickerModal();
+        } else if (act === 'close-app-picker') {
+          state.appPickerOpen = false; renderAppPickerModal();
+        } else if (act === 'set-picker-filter') {
+          state.pickerFilter = el.dataset.filter; renderAppPickerModal();
+        } else if (act === 'pick-box-app') {
+          const app = getBoxApp(el.dataset.id);
+          if (!app.compat) {
+            state.compatWarning = '⚠ ' + app.name + ' không phù hợp: ' + app.reason + '. Vui lòng chọn ứng dụng khác!';
+            renderAppPickerModal();
+            const tile = document.querySelector('#boxAppGrid [data-id="' + app.id + '"]');
+            if (tile) { tile.classList.remove('shake-card'); void tile.offsetWidth; tile.classList.add('shake-card'); }
+            return;
+          }
+          if (state.pickerTarget === 'dual-left') {
+            if (app.id === state.dualRightApp) { const t = state.dualLeftApp; state.dualLeftApp = state.dualRightApp; state.dualRightApp = t; showToast('⇄ Tự động đảo 2 bên để không trùng!'); }
+            else { state.dualLeftApp = app.id; showToast('✓ Khung Trái → ' + app.name); }
+          } else if (state.pickerTarget === 'dual-right') {
+            if (app.id === state.dualLeftApp) { const t = state.dualLeftApp; state.dualLeftApp = state.dualRightApp; state.dualRightApp = t; showToast('⇄ Tự động đảo 2 bên để không trùng!'); }
+            else { state.dualRightApp = app.id; showToast('✓ Khung Phải → ' + app.name); }
+          } else {
+            state.mainAppId = app.id; showToast('✓ Đã chọn ' + app.name + ' cho Màn chính');
+          }
+          state.appPickerOpen = false; state.compatWarning = ''; renderWorkspace();
+        } else if (act === 'swap-dual') {
+          if (state.view === 'dual-web') { const t = state.dualWebLeft; state.dualWebLeft = state.dualWebRight; state.dualWebRight = t; }
+          else { const t = state.dualLeftApp; state.dualLeftApp = state.dualRightApp; state.dualRightApp = t; }
+          showToast('⇄ Đã đảo 2 bên'); renderWorkspace();
+        } else if (act === 'qb-close') {
+          state.qbOpen = false; renderWorkspace();
+        } else if (act === 'qb-full') {
+          state.mainAppId = el.dataset.side === 'left' ? state.dualLeftApp : state.dualRightApp;
+          state.qbOpen = false; state.view = 'home'; showToast('⛶ Bung Full: ' + getBoxApp(state.mainAppId).name); renderWorkspace();
+        } else if (act === 'qb-set-slot') {
+          const side = el.dataset.side, id = el.dataset.id;
+          if ((side === 'left' && id === state.dualRightApp) || (side === 'right' && id === state.dualLeftApp)) {
+            const t = state.dualLeftApp; state.dualLeftApp = state.dualRightApp; state.dualRightApp = t; showToast('⇄ Tự động đảo 2 bên để không trùng!');
+          } else if (side === 'left') state.dualLeftApp = id; else state.dualRightApp = id;
+          renderWorkspace();
+        } else if (act === 'set-vf-theme') {
+          state.themeId = el.dataset.id; applyVinFastTheme(); renderWorkspace();
+        } else if (act === 'set-divider-anim') {
+          state.dividerAnim = el.dataset.id; renderWorkspace(); showToast('✓ Đã chọn hiệu ứng thanh kéo');
+        } else if (act === 'set-data-src') {
+          state.dataSourceMode = el.dataset.src;
+          if (state.dataSourceMode !== 'none' && state.scenario === 'gpsonly') state.scenario = 'normal';
+          renderWorkspace();
+        } else if (act === 'set-alert-opt') {
+          state.alertWidgetOpt = el.dataset.opt;
+          document.querySelectorAll('#alertOptSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.opt === state.alertWidgetOpt); });
+          renderWorkspace();
+        } else if (act === 'open-settings-cat') {
+          state.settingsCat = el.dataset.cat; state.autoSaveStatus = 'idle'; renderWorkspace();
+        } else if (act === 'wheel-select') {
+          state.selectedWheelBtn = el.dataset.btn; state.lockedMsg = ''; renderWorkspace();
+        } else if (act === 'wheel-locked') {
+          state.lockedMsg = '🔒 Phím ' + el.dataset.btn + ' khóa cứng theo phần cứng xe'; renderWorkspace();
+          const box = document.getElementById('wheelPodBox'); if (box) { box.classList.remove('shake-card'); void box.offsetWidth; box.classList.add('shake-card'); }
+        } else if (act === 'sim-swc') {
+          triggerSwc(el.dataset.dir);
+        } else if (act === 'set-qb-style') {
+          state.qbStyle = el.dataset.style; renderWorkspace();
+        } else if (act === 'set-qb-side') {
+          state.qbSide = el.dataset.side; renderWorkspace();
+        } else if (act === 'assist-exit-split') {
+          state.view = 'home'; showToast('⛶ Đã thoát đa nhiệm → Toàn màn hình'); renderWorkspace();
+        } else if (act === 'vol-step') {
+          state.volume = Math.max(0, Math.min(100, state.volume + Number(el.dataset.delta))); showToast('🔊 Âm lượng: ' + state.volume + '%');
+        } else if (act === 'select-cal-day') {
+          state.calYear = Number(el.dataset.y); state.calMonth = Number(el.dataset.m); state.calSelectedDay = Number(el.dataset.d); renderWorkspace();
+        } else if (act === 'cal-month-step') {
+          state.calMonth += Number(el.dataset.delta);
+          if (state.calMonth < 1) { state.calMonth = 12; state.calYear--; }
+          if (state.calMonth > 12) { state.calMonth = 1; state.calYear++; }
+          state.calSelectedDay = 1; renderWorkspace();
+        } else if (act === 'cal-today') {
+          state.calYear = 2026; state.calMonth = 12; state.calSelectedDay = 27; renderWorkspace();
+        } else if (act === 'toggle-temp-unit') {
+          state.tempUnit = state.tempUnit === 'C' ? 'F' : 'C'; renderWorkspace();
+        } else if (act === 'select-wday') {
+          state.selectedWeatherDay = Number(el.dataset.idx); renderWorkspace();
+        } else if (act === 'set-music-source') {
+          state.musicSource = el.dataset.src; state.trackIdx = 0; state.progressSec = 10; state.playing = true; renderWorkspace();
+        } else if (act === 'pick-track') {
+          state.trackIdx = Number(el.dataset.idx); state.progressSec = 0; state.playing = true; renderWorkspace();
+        } else if (act === 'music-toggle') {
+          state.playing = !state.playing; renderWorkspace();
+        } else if (act === 'music-next') {
+          state.trackIdx = (state.trackIdx + 1) % MUSIC_SOURCES[state.musicSource].tracks.length; state.progressSec = 0; state.playing = true; renderWorkspace();
+        } else if (act === 'music-prev') {
+          const len = MUSIC_SOURCES[state.musicSource].tracks.length; state.trackIdx = (state.trackIdx - 1 + len) % len; state.progressSec = 0; state.playing = true; renderWorkspace();
+        } else if (act === 'seek-music') {
+          const rect = el.getBoundingClientRect(); state.progressSec = Math.round(getCurrentTrack().sec * Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width))); renderWorkspace();
+        } else if (act === 'open-source-app') {
+          state.mainAppId = 'spotify'; state.view = 'home'; showToast('↗ Đã mở app nguồn đang phát'); renderWorkspace();
+        }
+      });
+
+      document.getElementById('carScreen').addEventListener('change', function (e) {
+        if (e.target.dataset.swcKey) { state.swcMap[e.target.dataset.swcKey] = e.target.value; triggerAutoSave('Phím vô lăng'); return; }
+        if (e.target.dataset.homeWidget) {
+          const hw = e.target.dataset.homeWidget, val = e.target.value;
+          if (hw === 'top') { if (val === state.bottomWidget) { state.bottomWidget = state.topWidget; showToast('⇄ Tự động hoán đổi 2 Widget!'); } state.topWidget = val; }
+          else { if (val === state.topWidget) { state.topWidget = state.bottomWidget; showToast('⇄ Tự động hoán đổi 2 Widget!'); } state.bottomWidget = val; }
+          renderWorkspace(); return;
+        }
+        if (e.target.dataset.webPane) {
+          if (e.target.dataset.webPane === 'left') state.dualWebLeft = e.target.value; else state.dualWebRight = e.target.value;
+          renderWorkspace();
+        }
+      });
+
+      document.getElementById('carScreen').addEventListener('input', function (e) {
+        if (e.target.dataset.input === 'swc-delay') { state.swcDelayMs = Number(e.target.value); renderWorkspace(); triggerAutoSave('Phím vô lăng'); }
+        else if (e.target.dataset.input === 'qb-opacity') { state.qbOpacity = Number(e.target.value); applyVinFastTheme(); renderWorkspace(); }
+      });
+
+      /* Outer Demo Toolbar Events */
+      document.getElementById('ratioSeg').addEventListener('click', function (e) {
+        const btn = e.target.closest('.seg-btn'); if (!btn) return;
+        state.ratio = btn.dataset.ratio;
+        document.querySelectorAll('#ratioSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        document.getElementById('carBezel').classList.toggle('box-800', state.ratio === 'box');
+      });
+      document.getElementById('alertOptSeg').addEventListener('click', function (e) {
+        const btn = e.target.closest('.seg-btn'); if (!btn) return;
+        state.alertWidgetOpt = btn.dataset.opt;
+        document.querySelectorAll('#alertOptSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        renderWorkspace();
+      });
+      document.getElementById('scenarioSeg').addEventListener('click', function (e) {
+        const btn = e.target.closest('.seg-btn'); if (!btn) return;
+        state.scenario = btn.dataset.sc;
+        if (state.scenario === 'gpsonly') state.dataSourceMode = 'none';
+        else if (state.dataSourceMode === 'none') state.dataSourceMode = 'auto';
+        document.querySelectorAll('#scenarioSeg .seg-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+        if (state.view !== 'home') state.view = 'home';
+        renderWorkspace();
+      });
+
+      setInterval(function () {
+        if (state.playing) {
+          const cur = getCurrentTrack();
+          state.progressSec = (state.progressSec + 1) % cur.sec;
+          const pct = Math.min(100, Math.round((state.progressSec / cur.sec) * 100));
+          const mf = document.getElementById('miniScrubFill'), ff = document.getElementById('fullScrubFill'), ft = document.getElementById('fullCurTime');
+          if (mf) mf.style.width = pct + '%'; if (ff) ff.style.width = pct + '%'; if (ft) ft.textContent = fmtTime(state.progressSec);
+        }
+      }, 1000);
+
+      window.onload = function () {
+        document.getElementById('liveClock').textContent = new Date().toTimeString().slice(0, 5);
+        applyVinFastTheme();
+        renderWorkspace();
+      };
+    })();
+  </script>
+
+<style id="evcar-fullscreen">
+  html,body{margin:0;padding:0;height:100%;background:#000;overflow:hidden;}
+  .sim-bar{display:none!important;}
+  .car-bezel{max-width:none!important;width:100vw!important;height:100vh!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;box-shadow:none!important;margin:0!important;}
+  .car-bezel .car-screen{width:100vw!important;height:100vh!important;border-radius:0!important;}
+  /* disable text selection / long-press callouts on the head unit */
+  *{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;}
+</style>
+<script id="evcar-bridge">
+  // Chống lỗi nếu thanh mô phỏng bị ẩn: không làm gì thêm, mọi listener vẫn gắn vào phần tử đã ẩn.
+  document.addEventListener('DOMContentLoaded', function(){ try{ document.body.classList.remove('box-800'); }catch(e){} });
+</script>
+
+</body>
+</html>
