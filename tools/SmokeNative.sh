@@ -75,13 +75,6 @@ function launch() { adb shell am start -W -n "$activity"; sleep 9; }
 function resolve() {
  adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$1" | tr -d '\r' | tail -1 | sed 's@^\([^/]*\)/\.@\1/\1.@'
 }
-function clean() {
-  adb shell am force-stop "$pkg"
-  adb shell am force-stop "$other"
-  adb shell am force-stop "$primary"
-  adb shell input keyevent HOME
-  sleep 2
-}
 primary=com.google.android.deskclock
 left=$(resolve "$primary")
 if [[ "$left" != */* ]];then primary=com.android.deskclock; left=$(resolve "$primary");fi
@@ -104,16 +97,25 @@ tap 350 341
 sleep 4
 screen widgets
 adb shell dumpsys activity activities > widgets.txt
-clean
-launch
+# Return to full-screen launcher by dragging the Android split handle.
+adb shell input swipe 480 270 959 270 450
+sleep 3
+screen expanded
+adb shell dumpsys activity activities > expanded.txt
+if ! grep 'topResumedActivity' expanded.txt | grep -F "$pkg/" || grep 'topResumedActivity' expanded.txt | grep -F "$primary/"; then
+  adb shell am force-stop "$primary"
+  sleep 2
+  launch
+fi
 tap 42 162
 tap 201 281
 screen pair
-tap 352 323
+tap 462 24
 sleep 5
 screen dual
 adb shell dumpsys activity activities > dual.txt
 adb logcat -d -s AndroidRuntime:E BoxPair:I BoxWake:I Dashboard:W | tail -45
+adb logcat -d -s ActivityManager:I ActivityTaskManager:I | grep -F "$pkg" | tail -18 || true
 adb shell pidof "$pkg"
 grep -q 'fixture access' wake.log
 grep -q 'fixture foreground' wake.log
