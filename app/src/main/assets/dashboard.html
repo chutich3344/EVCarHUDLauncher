@@ -1406,7 +1406,14 @@ button,select{font:inherit;color:inherit}
       function today(){let d=new Date();state.calDayKey=d.toDateString();state.calYear=d.getFullYear();state.calMonth=d.getMonth()+1;state.calSelectedDay=d.getDate();}
       today();
       try{let o=JSON.parse(Box.restore());keys.forEach(k=>{if(o[k]!=null)state[k]=o[k]})}catch(e){}
+      const loadingState={};
+      function statusPage(){
+        const messages=Array.from(document.querySelectorAll('[data-page]')).map(el=>loadingState[el.dataset.page]).filter(Boolean);
+        elem('sys').textContent=messages.length?messages.join(' · '):'CPU '+box.cpu+'°C · RAM '+box.ram;
+      }
+      window.pageLabel=(id,msg)=>{loadingState[id]=msg;statusPage();};
       function bounds(){
+        statusPage();
         pendingFrame=0;
         const views=[];
         if(!state.appPickerOpen&&!state.modePopupOpen&&!state.dockPopupOpen){
@@ -1491,7 +1498,7 @@ button,select{font:inherit;color:inherit}
         const old=box;box=data;mediaData();
         if(elem('dataStatus'))elem('dataStatus').textContent=status();
         if(elem('bubbleStatus'))elem('bubbleStatus').textContent=(box.overlay?'Đã có quyền':'Chưa có quyền')+' · Bóng '+(box.bubbles?'bật':'tắt')+' · Tự ẩn khi trùng '+(box.auto?'bật':'tắt');
-        elem('sys').textContent='CPU '+box.cpu+'°C · RAM '+box.ram;
+        statusPage();
         if(state.view==='home')updateWidgets();
         if(state.view==='music'){
           let m=box.media,last=old.media;

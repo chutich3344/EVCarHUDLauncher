@@ -90,12 +90,19 @@ jobs:
           adb install -t EVLauncher-3.4-box.apk
           adb logcat -c
           adb shell am start -W -n com.evcar.launcher.dashboard34/com.evcar.launcher.DashboardActivity
-          sleep 10
+          sleep 28
           adb exec-out screencap -p > android-home.png
           adb shell pidof com.evcar.launcher.dashboard34
           adb shell uiautomator dump /sdcard/hierarchy.xml
           adb pull /sdcard/hierarchy.xml .
-          adb logcat -d -s AndroidRuntime:E chromium:E Dashboard:W | tail -n 35
+          adb shell input tap 42 162
+          sleep 2
+          adb exec-out screencap -p > android-menu.png
+          adb shell input tap 202 338
+          sleep 22
+          adb exec-out screencap -p > android-dual.png
+          adb shell pidof com.evcar.launcher.dashboard34
+          adb logcat -d -s AndroidRuntime:E chromium:E Dashboard:W BoxPage:I | tail -n 35
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           nodes=ET.parse('hierarchy.xml').findall('.//node')
@@ -106,4 +113,4 @@ jobs:
         if: always()
         with:
           name: Android-14-check
-          path: android-home.png
+          path: "android-*.png"

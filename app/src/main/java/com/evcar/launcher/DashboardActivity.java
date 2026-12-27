@@ -206,6 +206,9 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
             default:return null;
         }
     }
+    private void loading(String id, String label){
+        js("window.pageLabel && pageLabel("+JSONObject.quote(id)+","+JSONObject.quote(label)+")");
+    }
     private WebView page(String id){
         WebView w=new WebView(this);WebSettings s=w.getSettings();
         s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
@@ -227,14 +230,28 @@ public final class DashboardActivity extends Activity implements Drive.Watcher {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
                 return !"https".equalsIgnoreCase(r.getUrl().getScheme());
             }
+            boolean failed;
+            @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){
+                failed=false;loading(id,"Đang tải…");
+                v.postDelayed(()->{if(!failed && pages.get(id)==v && v.getProgress()<100)loading(id,"Tải chậm · thử ↻");},15000);
+            }
+            @Override public void onPageCommitVisible(WebView v,String url){
+                if(!failed)loading(id,"");
+                android.util.Log.i("BoxPage",id+" visible");
+            }
             @Override public void onPageFinished(WebView v,String url){
+                if(!failed)loading(id,"");
+                android.util.Log.i("BoxPage",id+" loaded "+v.getProgress());
                 if("webyt".equals(id)&&"m.youtube.com".equals(Uri.parse(url).getHost()))player.attach(v);
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){
-                if(r.isForMainFrame())toast("Không tải được trang. Kiểm tra mạng rồi bấm ↻");
+                if(r.isForMainFrame()){ failed=true;loading(id,"Lỗi mạng · thử ↻");android.util.Log.w("BoxPage",id+" net "+e.getErrorCode());}
+            }
+            @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse response){
+                if(r.isForMainFrame()){failed=true;loading(id,"HTTP "+response.getStatusCode()+" · ↻");android.util.Log.w("BoxPage",id+" HTTP "+response.getStatusCode());}
             }
         });
-        w.setBackgroundColor(0xff171c22);frame.addView(w,new FrameLayout.LayoutParams(1,1));w.loadUrl(site(id));return w;
+        w.setBackgroundColor(0xff171c22);frame.addView(w,new FrameLayout.LayoutParams(1,1));w.post(()->{if(pages.get(id)==w)w.loadUrl(site(id));});return w;
     }
     private void place(String data){
         if(isDestroyed())return;
