@@ -17,11 +17,12 @@ jobs:
       - name: Kiểm tra và build
         run: |
           set -o pipefail
-          gradle --no-daemon :auto:testReleaseUnitTest :auto:assembleRelease 2>&1 | tee build.log || { grep -E 'error:|FAILED|What went wrong|Exception|Error' -A9 build.log | head -60 | sed 's/^/::error::/'; exit 1; }
+          gradle --no-daemon :auto:testReleaseUnitTest :auto:assembleRelease :auto:bundleRelease 2>&1 | tee build.log || { grep -E 'error:|FAILED|What went wrong|Exception|Error' -A9 build.log | head -60 | sed 's/^/::error::/'; exit 1; }
       - name: Đưa APK chưa ký lên Release
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cp auto/build/outputs/apk/release/auto-release-unsigned.apk EVLauncher-Auto-unsigned.apk
-          sha256sum EVLauncher-Auto-unsigned.apk
+          cp auto/build/outputs/bundle/release/auto-release.aab EVLauncher-Auto-unsigned.aab
+          sha256sum EVLauncher-Auto-unsigned.*
           gh release view auto-thu >/dev/null 2>&1 || gh release create auto-thu --title "EVLauncher Auto thử (chưa ký)" --notes "Bản build tự động, chưa ký, không cài được trực tiếp." --prerelease --target "$GITHUB_SHA"
-          gh release upload auto-thu EVLauncher-Auto-unsigned.apk --clobber
+          gh release upload auto-thu EVLauncher-Auto-unsigned.apk EVLauncher-Auto-unsigned.aab --clobber
