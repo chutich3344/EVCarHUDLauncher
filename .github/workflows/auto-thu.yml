@@ -1,0 +1,27 @@
+# Bản thử EVLauncher Auto. APK ở đây CHƯA ký: khoá ký không nằm trong repo công khai.
+name: Build EVLauncher Auto thử
+on:
+  push:
+    branches: ['claude/evlauncher-auto-thu']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Kiểm tra và build
+        run: |
+          set -o pipefail
+          gradle --no-daemon :auto:testReleaseUnitTest :auto:assembleRelease 2>&1 | tee build.log || { grep -E 'error:|FAILED|What went wrong|Exception' -A3 build.log | head -60 | sed 's/^/::error::/'; exit 1; }
+      - name: Đưa APK chưa ký lên Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp auto/build/outputs/apk/release/auto-release-unsigned.apk EVLauncher-Auto-unsigned.apk
+          sha256sum EVLauncher-Auto-unsigned.apk
+          gh release view auto-thu >/dev/null 2>&1 || gh release create auto-thu --title "EVLauncher Auto thử (chưa ký)" --notes "Bản build tự động, chưa ký, không cài được trực tiếp." --prerelease --target "$GITHUB_SHA"
+          gh release upload auto-thu EVLauncher-Auto-unsigned.apk --clobber
