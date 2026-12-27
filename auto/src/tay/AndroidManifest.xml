@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- App chạy lúc đỗ xe của Android Auto (Android 15 trở lên). Không khai báo distractionOptimized: xe chạy thì Android Auto tự che. -->
-    <application android:appCategory="game">
+    <application android:appCategory="game" android:enableOnBackInvokedCallback="false">
         <activity
             android:name=".CarActivity"
             android:exported="true"
