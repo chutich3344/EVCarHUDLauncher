@@ -13,3 +13,13 @@ Launcher nhiều khung cho Android box trên xe. Mỗi khung trống hoặc ch�
 - Muốn làm màn hình chính: thêm category HOME và DEFAULT vào manifest. Nên có danh sách ứng dụng trước, nếu không sẽ khó mở app khác.
 - `robo/`: kiểm thử Robolectric (`src`) và kiểm thử nối LANE (`lane`, cần mã LANE đã biên dịch). Thư viện và script chạy chưa kèm trong repo.
 - Khoá ký và mật khẩu không nằm trong repo. Mọi bản cập nhật phải ký cùng một khoá.
+
+## EVLauncher Auto (bản thử, thư mục `auto/`)
+
+App riêng chạy trên **điện thoại**, vẽ hai ô lên màn xe qua Android Auto: Google Maps thật và YouTube thật. Không đụng tới bản trên box (`app/`).
+
+- Màn xe là một màn hình ảo, mỗi ô là một màn hình ảo nữa do Shizuku mở (quyền ADB). Gốc: `PaneHost*.java` của `app/`.
+- Android Auto chỉ báo điểm chạm, quãng kéo, vuốt và hệ số chụm. `Fingers.java` dựng lại ngón tay từ đó; kéo luôn bắt đầu từ giữa ô.
+- GitHub Actions build APK chưa ký vào Release `auto-thu`; khoá ký không có trong repo.
+
+Hai kiểu cài: `play` (Car App Library, phải cài từ Google Play, dùng được khi xe chạy) và `tay` (activity `CAR_LAUNCHER`, cài bằng file, cần Android 15 và "Nguồn không xác định" trong Android Auto, chỉ dùng lúc đỗ xe, nhận chạm thật).

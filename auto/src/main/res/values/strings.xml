@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">EVLauncher Auto thử</string>
+    <string name="maps">Google Maps</string>
+    <string name="youtube">YouTube</string>
+    <string name="pane_missing">Điện thoại chưa cài Shizuku</string>
+    <string name="pane_stopped">Shizuku chưa chạy. Mở Shizuku trên điện thoại và bấm Bắt đầu</string>
+    <string name="pane_ask">Mở EVLauncher Auto trên điện thoại và bấm Cho phép</string>
+    <string name="pane_starting">Đang nối Shizuku…</string>
+    <string name="pane_no_app">Điện thoại chưa cài app này</string>
+    <string name="pane_opening">Đang mở…</string>
+    <string name="pane_closed">App đã đóng. Chạm để mở lại</string>
+    <string name="pane_error">Không mở được. Chạm để thử lại\n%s</string>
+    <string name="step_shizuku">1. Shizuku</string>
+    <string name="shizuku_ready">Đã sẵn sàng</string>
+    <string name="shizuku_allow">Cho phép</string>
+    <string name="shizuku_open">Mở Shizuku</string>
+    <string name="step_apps">2. App trong hai ô</string>
+    <string name="installed">%s: đã cài</string>
+    <string name="not_installed">%s: chưa cài</string>
+    <string name="step_awake">3. Giữ điện thoại sáng</string>
+    <string name="awake_text">Để màn này mở khi chạy trên xe. Nếu điện thoại khoá, hình trên xe có thể đứng.</string>
+    <string name="step_car">Màn xe</string>
+    <string name="car_none">Chưa nối với xe lần nào</string>
+    <string name="car_info">Kích thước %1$d × %2$d, %3$d dpi, mức API %4$d\nChạm %5$d, kéo %6$d, vuốt %7$d, chụm %8$d</string>
+</resources>
