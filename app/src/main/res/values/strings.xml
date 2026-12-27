@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">EVLauncher V39-test</string>
+    <string name="app_name">EVLauncher V40-test</string>
     <string name="back">Quay lại</string>
     <string name="layout">Cách xếp ô</string>
     <string name="swap">Đảo vị trí</string>
@@ -154,7 +154,7 @@
     <string name="size_preview">Xem trước cỡ bong bóng</string>
     <string name="size_speed">Tốc độ và biển giới hạn</string>
     <string name="size_rest">Các bong bóng khác</string>
-    <string name="size_reset">Về cỡ gốc</string>
+    <string name="size_reset">Về cỡ gốc 50%</string>
     <string name="wake">Tự mở Waze Mod khi vào EVLauncher</string>
     <string name="wake_note">Khi Waze chưa gửi số liệu: Waze hiện lên vài giây rồi tự quay về đây</string>
     <string name="wake_need">Cần quyền “Hiển thị trên ứng dụng khác”, cấp ở mục Chung</string>

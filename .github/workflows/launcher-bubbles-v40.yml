@@ -1,0 +1,44 @@
+name: Build EVLauncher V40 Compact bubbles
+on:
+  push:
+    branches: ['test/launcher-bubbles-v0.6.40']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Test route selection and point of interest handling
+        run: |
+          DIR=app/src/main/java/com/evcar/launcher
+          javac -encoding UTF-8 -d /tmp/routes "$DIR/Say.java" "$DIR/RoutePolicy.java" tools/CheckRoutes.java
+          java -ea -cp /tmp/routes com.evcar.launcher.CheckRoutes
+      - name: Compile real Launcher and guest debug APKs
+        run: gradle --no-daemon :app:assembleDebug :surfaceguest:assembleDebug
+      - name: Verify signed APKs and distinct packages
+        run: |
+          mkdir -p out-v40
+          cp app/build/outputs/apk/debug/app-debug.apk out-v40/EVLauncher-0.6.40-test.apk
+          cp surfaceguest/build/outputs/apk/debug/surfaceguest-debug.apk out-v40/LANE-FlatV2-Guest-0.6.40-test.apk
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          for apk in out-v40/*.apk; do
+            "$BT/apksigner" verify --verbose --print-certs "$apk"
+            "$BT/aapt" dump badging "$apk" | head -n 5
+            sha256sum "$apk"
+          done
+          "$BT/aapt" dump badging out-v40/EVLauncher-0.6.40-test.apk | grep -q "package: name='com.evcar.launcher.test.v40'"
+          "$BT/aapt" dump badging out-v40/LANE-FlatV2-Guest-0.6.40-test.apk | grep -q "package: name='com.evcar.launcher.surfaceguest.v40'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EVLauncher-0.6.40-test
+          path: out-v40/*.apk
+          if-no-files-found: error

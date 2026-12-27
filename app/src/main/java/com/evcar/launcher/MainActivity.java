@@ -1498,8 +1498,7 @@ public final class MainActivity extends Activity implements PaneView.Host, PaneL
         slide(box, R.string.size_speed, BubblePrefs.SIZE_SPEED, draw);
         slide(box, R.string.size_rest, BubblePrefs.SIZE_REST, draw);
         link(box, R.string.size_reset, new Runnable() { @Override public void run() {
-            bubblePrefs.size(BubblePrefs.SIZE_SPEED, 100);
-            bubblePrefs.size(BubblePrefs.SIZE_REST, 100);
+            bubblePrefs.resetSizes();
             bubbles.bubbles.sync();
             showSizes();
         } });

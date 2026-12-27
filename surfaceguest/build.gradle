@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.evcar.launcher.surfaceguest.v27'
  compileSdk 34
- defaultConfig { applicationId 'com.evcar.launcher.surfaceguest.v39'; minSdk 30; targetSdk 34; versionCode 49; versionName '0.6.39-test' }
+ defaultConfig { applicationId 'com.evcar.launcher.surfaceguest.v40'; minSdk 30; targetSdk 34; versionCode 50; versionName '0.6.40-test' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
 }
