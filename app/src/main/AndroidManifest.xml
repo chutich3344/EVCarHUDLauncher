@@ -23,6 +23,8 @@
     <!-- Chỉ có khi Shizuku cấp: dùng để bật lại Gỡ lỗi qua Wi-Fi sau khi box khởi động. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <queries>
+        <!-- Danh sách widget của các app trên box. -->
+        <intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent>
         <package android:name="moe.shizuku.privileged.api"/>
         <package android:name="com.gofa.mobile"/>
         <package android:name="com.evcar.launcher.gf"/>

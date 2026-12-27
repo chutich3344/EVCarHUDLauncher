@@ -38,7 +38,7 @@ final class Apps {
     static Item maps(Context c) { return new Item(MAPS, c.getString(R.string.maps_name), c.getDrawable(R.drawable.ic_map)); }
 
     /** Ô có sẵn trong EVLauncher, không phải app của máy. */
-    static boolean own(String id) { return LANE.equals(id) || MAPS.equals(id); }
+    static boolean own(String id) { return LANE.equals(id) || MAPS.equals(id) || Dash.owns(id); }
 
     private static final int FREEFORM = 5;
 
@@ -62,6 +62,7 @@ final class Apps {
 
     /** null khi app đã bị gỡ hoặc bị tắt. */
     static Item find(Context c, String id) {
+        if (Dash.owns(id)) return Dash.item(c, id);
         if (LANE.equals(id)) return lane(c);
         if (MAPS.equals(id)) return maps(c);
         ComponentName n = id == null ? null : ComponentName.unflattenFromString(id);
