@@ -1,9 +1,9 @@
-build/
-build-gf/
 .gradle/
+.idea/
 local.properties
-*.jks
-*.keystore
-*.pass
+**/build/
 *.apk
 *.aab
+*.jks
+*.keystore
+*.idsig

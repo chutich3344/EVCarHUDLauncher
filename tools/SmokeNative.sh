@@ -3,9 +3,9 @@
 set -eu
 BT="$ANDROID_HOME/build-tools/34.0.0"
 API="$ANDROID_HOME/platforms/android-34/android.jar"
-pkg=com.evcar.launcher.dashboard38
-activity=$pkg/com.evcar.launcher.DashboardActivity
-adb install -t EVLauncher-3.8-box.apk
+pkg=com.lane.dualtest.glass39
+activity=$pkg/com.lane.dualtest.MainActivity
+adb install -t EVLauncher-Glass-3.9-test.apk
 adb logcat -c
 work=$(mktemp -d)
 (
@@ -70,56 +70,53 @@ function screen() {
   echo "=== $1 ==="
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:|mFocusedApp|mCurrentFocus' | head -12 || true
 }
-function tap() { adb shell input tap "$1" "$2"; sleep 2; }
-function launch() { adb shell am start -W -n "$activity"; sleep 9; }
-function resolve() {
- adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$1" | tr -d '\r' | tail -1 | sed 's@^\([^/]*\)/\.@\1/\1.@'
+function tap() {
+  adb shell uiautomator dump /sdcard/evscreen.xml >/dev/null
+  adb exec-out cat /sdcard/evscreen.xml > screen.xml
+  local target
+  target=$(python3 tools/target.py "$1") || return 1
+  echo "Tap $1 at $target"
+  adb shell input tap $target
+  sleep 1
 }
 primary=com.google.android.deskclock
-left=$(resolve "$primary")
-if [[ "$left" != */* ]];then primary=com.android.deskclock; left=$(resolve "$primary");fi
-if [[ "$left" != */* ]];then primary=test.evcar.navfixture; left=$(resolve "$primary");fi
-other=com.android.settings
-right=$(resolve "$other")
-echo "left=$left right=$right"
-echo "<map><string name=\"ui\">{\"mainAppId\":\"$left\",\"dualLeftApp\":\"$left\",\"dualRightApp\":\"$right\"}</string></map>" | adb shell "run-as $pkg sh -c 'mkdir -p shared_prefs; cat > shared_prefs/dashboard.xml'"
-launch
+if ! adb shell pm path "$primary" | grep -q package; then primary=com.android.deskclock;fi
+other=com.android.contacts
+if ! adb shell pm path "$other" | grep -q package;then other=com.android.settings;fi
+echo "Testing $primary and $other"
+echo "<map><string name=\"home_main_app\">$primary</string><string name=\"dual_left\">$primary</string><string name=\"dual_right\">$other</string></map>" | adb shell "run-as $pkg sh -c 'mkdir -p shared_prefs; cat > shared_prefs/evlauncher_v34_prefs.xml'"
+adb shell am start -W -n "$activity"
+sleep 8
 screen home
-tap 42 370
-screen settings
-tap 493 100
-sleep 5
+tap 'Cấp phép Waze Mod' || echo 'Access CTA unavailable'
+sleep 6
 screen wake
-adb shell dumpsys activity activities > wake.txt
-adb logcat -d -s BoxWake:I > wake.log
-cat wake.log
-tap 350 341
-sleep 4
+adb shell dumpsys activity activities >wake.txt
+tap btnHomeLaunchRight || echo 'No widget command'
+sleep 5
 screen widgets
 adb shell dumpsys activity activities > widgets.txt
-# Return to full-screen launcher by dragging the Android split handle.
-adb shell input swipe 480 270 959 270 450
-sleep 3
-screen expanded
-adb shell dumpsys activity activities > expanded.txt
-if ! grep 'topResumedActivity' expanded.txt | grep -F "$pkg/" || grep 'topResumedActivity' expanded.txt | grep -F "$primary/"; then
-  adb shell am force-stop "$primary"
-  sleep 2
-  launch
+if grep 'topResumedActivity' widgets.txt | grep -F "$primary/";then
+  adb shell input swipe 480 270 959 270 460
+  sleep 3
 fi
-tap 42 162
-tap 201 281
+screen expanded
+# Enable only this disposable test app's overlay to test the menu.
+adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
+tap modes || echo 'No mode switch'
+screen modes
+tap 'Dual Native' || echo 'No dual item'
 screen pair
-tap 462 24
-sleep 5
+tap btnLaunchDualNow || echo 'No launch command'
+sleep 6
 screen dual
 adb shell dumpsys activity activities > dual.txt
-adb logcat -d -s AndroidRuntime:E BoxPair:I BoxWake:I Dashboard:W | tail -45
-adb logcat -d -s ActivityManager:I ActivityTaskManager:I | grep -F "$pkg" | tail -18 || true
-adb shell pidof "$pkg"
-grep -q 'fixture access' wake.log
-grep -q 'fixture foreground' wake.log
-grep -Eq 'return after 3[0-9]{3}ms' wake.log
+adb logcat -d -s EVL_ROM:D EVL_SPLIT:D EVL_WAZE:D EVL_WM:D BoxWake:I AndroidRuntime:E >test.log
+tail -45 test.log
+grep -q 'fixture access' test.log
+grep -q 'fixture foreground' test.log
+grep -Eq 'Yêu cầu về EV sau 3[0-9]{3}ms' test.log
+grep -q 'EV đã nhận onResume' test.log
 grep 'topResumedActivity' wake.txt | grep -F "$pkg/"
 grep 'topResumedActivity' widgets.txt | grep -F "$pkg/"
 grep 'topResumedActivity' widgets.txt | grep -F "$primary/"

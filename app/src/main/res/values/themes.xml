@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EVLauncherGlass" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="colorPrimary">#3DBE8B</item>
+        <item name="colorPrimaryVariant">#1A6AA8</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="android:windowBackground">#101214</item>
+        <item name="android:statusBarColor">#101214</item>
+        <item name="android:navigationBarColor">#101214</item>
+    </style>
+</resources>

@@ -1,15 +1,36 @@
-# EVLauncher 0.6.20
-Launcher nhiều khung cho Android box trên xe. Mỗi khung trống hoặc chứa YouTube (web). App thường, không cần root, Android 9 trở lên.
+# EV Glass 3.9 cho Android Box
 
-- Android Studio: mở thư mục này (phần Gradle chưa được chạy thử).
-- Dòng lệnh: `ANDROID_JAR=... KEYSTORE=... KSPASS=... ./build.sh`. APK phát hành đã được build bằng cách này.
-- Tệp chính: `MainActivity` (cột điều khiển, các bảng), `PaneMap` (sơ đồ các ô), `PaneLayout` (xếp khung, kéo chia), `PaneView` (khung và YouTube), `LayoutMath` (tính bố cục).
-- App khác chạy trong ô: `PaneHostService` (chạy bằng quyền ADB qua Shizuku, mỗi ô một màn hình ảo), `PaneHost` (nối Shizuku), `HostedView` (hình và chạm). Cách gọi API ẩn học theo scrcpy (Apache 2.0). Thư viện Shizuku API 13.1.5 (MIT) ở `app/libs`, đã đổi lambda thành lớp thường bằng `tools/Delambda.java` vì dalvik-exchange không tự đổi (để nguyên thì app văng ngay khi mở).
-- Bong bóng: `Bubbles` (chung), `BubbleLayer` (trong EVLauncher), `BubbleService` (nổi trên app khác), `SlotMath` (lưới ô), `Drive` (GPS, Open-Meteo), `WazeLink` (Waze Mod). Nút vô lăng cho ô YouTube: `MediaKeys` và `res/raw/keys.js`. Open-Meteo miễn phí cho dùng phi thương mại.
-- Nguồn dữ liệu (mỗi loại một nguồn, chọn trong Bong bóng): `WazeLink` hoặc `GofaLink`; `LaneLink` hoặc `XadasLink`. Phần xADAS viết theo giao thức đọc được, chưa thử với xADAS thật.
-- `Say`: hiểu câu nói hoặc gõ (bài hát, nơi, dẫn đường). `MapsView.go` vẽ đường, `WazeWake.guide` giao cho Waze dẫn rồi tự quay về.
-- `WheelPage` (hình vô lăng, gán nút), `SearchBoard` với `Telex` và `Hints` (bàn phím và gợi ý; gợi ý trên mạng gửi chữ đang gõ tới YouTube).
-- `gf/`: app phụ EVLauncher GF, đọc thông báo và chữ trên màn của riêng GOFA, không có quyền mạng. Build bằng `build-gf.sh`, phải ký cùng khoá với app chính. Tách riêng vì hai quyền này dễ bị Google Play Protect chặn cài.
-- Muốn làm màn hình chính: thêm category HOME và DEFAULT vào manifest. Nên có danh sách ứng dụng trước, nếu không sẽ khó mở app khác.
-- `robo/`: kiểm thử Robolectric (`src`) và kiểm thử nối LANE (`lane`, cần mã LANE đã biên dịch). Thư viện và script chạy chưa kèm trong repo.
-- Khoá ký và mật khẩu không nằm trong repo. Mọi bản cập nhật phải ký cùng một khoá.
+Bản thử nghiệm được sửa từ dự án EVLauncherV38 (Glass UI, Kotlin) trong EVLauncher-v3.8-GlassUI-Android.zip. Giữ namespace com.lane.dualtest và dùng applicationId com.lane.dualtest.glass39 để cài song song. Cài đặt, quyền và dữ liệu lưu của bản 3.8 không được chuyển tự động.
+
+## Thử trên Carlinkit khi xe đang đỗ
+
+1. Giữ launcher mặc định của box. Mở EV Glass 3.9 như một ứng dụng từ màn hình toàn phần.
+2. Chọn widget giao thông hoặc phần Cài đặt nguồn dữ liệu. Chọn Cấp phép Waze Mod. Nếu có hai bản Waze, chọn đúng bản hỗ trợ chia sẻ. Sau khi API báo LIVE, EV yêu cầu mở Waze và hẹn quay về sau 3 giây. Không đợi biển tốc độ hoặc GPS. Bấm Back nếu firmware chặn chuyển cửa sổ. Nếu quay lại bằng tay trước hạn, EV hủy hẹn giờ.
+3. Home → Đổi App → chọn một app native đã cài. EV yêu cầu Android mở app ở bên cạnh. Nếu app đã được chọn trước đó, chạm biểu tượng hoặc Mở cạnh Widget. Chọn Mở toàn màn hình để kiểm tra riêng việc mở app. Khi chia thành công, phần EV chỉ giữ widget và điều khiển. Kéo vạch chia hệ thống về phía app kia để mở rộng EV.
+4. Trong Phím nổi & Trợ năng, dùng Quyền Overlay để cho phép hiển thị trên ứng dụng khác nếu muốn có menu nổi. Không bắt buộc cho việc yêu cầu chia đôi. Chạm gờ mép để mở, kéo dọc để đổi vị trí. Menu tự thu sau 4,5 giây khi không tương tác.
+5. Mở biểu tượng hai ô → Dual Native → chọn hai app khác nhau → Mở cặp. Thử một cặp đơn giản trước, sau đó thử VIETMAP LIVE và Spotify. Nếu box từ chối chia, dùng chia đôi của hệ thống và mở lại EV ở một bên. Với Android dưới 12L, dùng chia đôi của hệ thống trước.
+6. Nếu gặp lỗi, quay về EV → Phím nổi & Trợ năng → Copy Log trước khi tắt ứng dụng. Các mục WAZE, WM và SPLIT ghi lại thời điểm yêu cầu và kết quả nhận được. Kiểm tra thông tin riêng tư trước khi chia sẻ.
+
+## Phạm vi
+
+- Android quyết định vị trí, tỷ lệ cửa sổ, cách xử lý ứng dụng đã chạy và việc cho phép khởi chạy từ nền. Cửa sổ cạnh EV và Dual Native đều dùng chia đôi hệ thống. Android báo multi-window chưa đủ để xác nhận chính xác ứng dụng đang hiển thị ở cửa sổ kia.
+- Khung Home chứa WebView hoặc thẻ mở ứng dụng. Muốn giữ nội dung trong khung EV thì dùng web, widget hoặc triển khai API do ứng dụng đối tác hỗ trợ. Bản này không nhúng tuỳ ý app khác, không dùng quyền hệ thống hay Shizuku.
+- Waze Mod cần hỗ trợ giao thức chia sẻ tương thích. Nếu EV không được đưa lên trước, log ghi nhận thiếu onResume. Nếu nguồn đang là GPS hoặc GOFA, nút cấp phép Waze sẽ chọn nguồn Waze.
+- Menu nổi dùng dịch vụ của bản Glass. Firmware có thể ngắt dịch vụ nền. Quyền hiện nổi không cấp quyền điều khiển cửa sổ hệ thống.
+- Thông tin kỹ thuật Android được đối chiếu tại [multi-window](https://developer.android.com/develop/adaptive-apps/guides/support-multi-window-mode) và [activity embedding](https://developer.android.com/develop/adaptive-apps/guides/activity-embedding).
+
+## Mã nguồn và build
+
+Dùng JDK 17, Android SDK 34, Android Gradle Plugin 8.5.2, Kotlin 1.9.24 và Gradle 8.7. Chạy lệnh sau trong PowerShell từ thư mục dự án sau khi đặt ANDROID_HOME hoặc mở bằng Android Studio.
+
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
+
+Đầu ra ở app/build/outputs/apk/debug/app-debug.apk. Thư mục này không chứa khóa ký. Nếu tự build lại bằng khóa khác, dùng một applicationId thử khác để giữ dữ liệu bản đang cài.
+
+Các phần sửa tập trung ở MainActivity.kt, TrafficDataHub.kt, HybridAnchorActivity.kt, OverlayDockService.kt, LauncherPrefs.kt, activity_main.xml, AndroidManifest.xml và cấu hình bản thử. Không đưa APK, ảnh người dùng hoặc dữ liệu test vào source.
+
+## Kiểm thử
+
+Chạy `./gradlew :app:testDebugUnitTest` hoặc `.\gradlew.bat :app:testDebugUnitTest`. Các bài trong FlowTest dùng Robolectric API 34, gói giả lập, Binder thử và đồng hồ ảo. Chúng kiểm tra lệnh mở cạnh app, mở riêng, điều kiện xác nhận nhiều cửa sổ, chuyển đúng hai yêu cầu mở app, phục hồi bố cục, phản hồi từ chối hoặc cho phép và bộ hẹn giờ. Chỉ bài thử trên thiết bị mới xác nhận ROM thực hiện các lệnh đó. Không có dịch vụ giả lập trong APK.
