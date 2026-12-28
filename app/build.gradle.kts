@@ -43,6 +43,8 @@ dependencies {
   testImplementation("org.robolectric:robolectric:4.14.1")
 }
 tasks.withType<Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.url","https://repo.maven.apache.org/maven2")
+    if (System.getenv("GITHUB_ACTIONS") == "true") {
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    }
     testLogging { events("passed","failed");exceptionFormat=org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }

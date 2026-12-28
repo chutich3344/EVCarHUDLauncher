@@ -70,14 +70,12 @@ function screen() {
   echo "=== $1 ==="
   adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity:|mFocusedApp|mCurrentFocus' | head -12 || true
 }
+# Fixed 960x540 mdpi test device. The live gauge updates every second,
+# so uiautomator dump never reaches its idle threshold on some images.
 function tap() {
-  adb shell uiautomator dump /sdcard/evscreen.xml >/dev/null
-  adb exec-out cat /sdcard/evscreen.xml > screen.xml
-  local target
-  target=$(python3 tools/target.py "$1") || return 1
-  echo "Tap $1 at $target"
-  adb shell input tap $target
-  sleep 1
+  echo "Tap $1 $2"
+  adb shell input tap "$1" "$2"
+  sleep 2
 }
 primary=com.google.android.deskclock
 if ! adb shell pm path "$primary" | grep -q package; then primary=com.android.deskclock;fi
@@ -88,11 +86,11 @@ echo "<map><string name=\"home_main_app\">$primary</string><string name=\"dual_l
 adb shell am start -W -n "$activity"
 sleep 8
 screen home
-tap 'Cấp phép Waze Mod' || echo 'Access CTA unavailable'
+tap 821 189
 sleep 6
 screen wake
 adb shell dumpsys activity activities >wake.txt
-tap btnHomeLaunchRight || echo 'No widget command'
+tap 265 382
 sleep 5
 screen widgets
 adb shell dumpsys activity activities > widgets.txt
@@ -103,11 +101,11 @@ fi
 screen expanded
 # Enable only this disposable test app's overlay to test the menu.
 adb shell appops set "$pkg" SYSTEM_ALERT_WINDOW allow
-tap modes || echo 'No mode switch'
+tap 35 180
 screen modes
-tap 'Dual Native' || echo 'No dual item'
+tap 201 290
 screen pair
-tap btnLaunchDualNow || echo 'No launch command'
+tap 452 506
 sleep 6
 screen dual
 adb shell dumpsys activity activities > dual.txt
